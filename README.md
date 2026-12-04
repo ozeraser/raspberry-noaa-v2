@@ -1,5 +1,20 @@
 ![Raspberry NOAA](assets/header_1600_v2.png)
 
+## About this fork
+
+This is a fork of [jekhokie/raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2) with fixes from running it
+unattended on a **Raspberry Pi Zero 2 W** (512 MB) receiving METEOR-M passes over WiFi. Everything else is the original project.
+
+| Change | Why |
+|---|---|
+| A failed TLE download keeps the previous TLE files | `wget -O` empties its output file even when the download fails, so a Pi that was offline at the TLE refresh lost its TLEs and MeteorDemod made no projected pictures for the next pass ("TLE data not found in TLE file"). |
+| METEOR recordings are copied to the SD card as soon as the pass ends | With `delete_meteor_audio: false` the recording (about 3 MB) was only moved out of RAM at the end of processing, so a restart during decoding lost it. Now a failed pass can always be processed again. |
+| MeteorDemod settings for 512 MB boards | The extra composites are off and the coarse projection map is on. With everything on, MeteorDemod needed close to 480 MB and the Zero 2 W ran out of memory. `CoarseProjectionMap` needs the low-memory build from [ozeraser/MeteorDemod](https://github.com/ozeraser/MeteorDemod). |
+| Web panel shows ISS recorder output | Waterfall and channel pictures and decoded packet text written next to a capture are shown on its page (packet text is always HTML-escaped). |
+| Helper scripts are executable | They are run directly by cron, `at` and the install scripts. |
+
+---
+
 Looking for support, wanting to talk about new features, or just hanging out? Come chat with us on [Discord!](https://discord.gg/A9w68pqBuc)
 
 **_This is a spinoff of the original [raspberry-noaa](https://github.com/reynico/raspberry-noaa) created by Nico - they have

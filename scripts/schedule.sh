@@ -71,9 +71,21 @@ if [ "${update_tle}" == "1" ]; then
 
   # get the txt files for orbit information
   log "Downloading new TLE files from source" "INFO"
-  wget -r "http://${tle_addr}/NORAD/elements/weather.txt" --no-check-certificate -O "${WEATHER_TXT}" >> $NOAA_LOG 2>&1
-  wget -r "http://${tle_addr}/NORAD/elements/amateur.txt" --no-check-certificate -O "${AMATEUR_TXT}" >> $NOAA_LOG 2>&1
-  #wget -r "http://${tle_addr}/NORAD/elements/active.txt" --no-check-certificate -O "${ACTIVE_TXT}" >> $NOAA_LOG 2>&1
+  # 5 Dec 2026: download to a temporary file and only replace the TLE file when the download worked.
+  # wget -O empties its output file even when the download fails, so an offline Pi used to lose its
+  # TLEs and MeteorDemod could not make projected pictures ("TLE data not found in TLE file").
+  fetch_tle() {
+    local url="$1" dest="$2" tmp="${2}.new"
+    if wget "$url" --no-check-certificate -O "$tmp" >> $NOAA_LOG 2>&1 && grep -q "^1 " "$tmp" && grep -q "^2 " "$tmp"; then
+      mv -f "$tmp" "$dest"
+    else
+      rm -f "$tmp"
+      log "TLE download failed for $(basename "$dest") - keeping the previous file ($(date -r "$dest" '+%F %R' 2>/dev/null || echo missing))" "WARN"
+    fi
+  }
+  fetch_tle "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle" "${WEATHER_TXT}"
+  fetch_tle "https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=tle" "${AMATEUR_TXT}"
+  #wget "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle" --no-check-certificate -O "${ACTIVE_TXT}" >> $NOAA_LOG 2>&1
 
   log "Copying TLEs for SatDump" "INFO"
   cp "${WEATHER_TXT}" "/home/$TARGET_USER/.config/satdump/satdump_tles.txt" >> $NOAA_LOG 2>&1

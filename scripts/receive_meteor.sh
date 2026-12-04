@@ -175,6 +175,18 @@ log "$SATDUMP live meteor_m2-x_lrpt${mode} $audio_temporary_storage_directory --
 $SATDUMP live meteor_m2-x_lrpt${mode} "$audio_temporary_storage_directory" --source $receiver --samplerate $samplerate $ppm_correction ${FREQ_OFFSET} --frequency "${METEOR_FREQUENCY}e6" $sdr_id_option $SDR_DEVICE_ID $gain_option $GAIN $bias_tee_option $finish_processing --fill_missing --timeout $CAPTURE_TIME >> $NOAA_LOG 2>&1
 mv "$audio_temporary_storage_directory/meteor_m2-x_lrpt${mode}.cadu" "${RAMFS_AUDIO_BASE}.cadu"
 
+# Keep the recording on the SD card as soon as the pass is over (it is small: about 3 MB), so a
+# restart or a failed decode later on never loses it and the pass can be processed again. The copy
+# in RAM is still the one that gets decoded.
+if [ "$DELETE_METEOR_AUDIO" != true ] && [ "$in_mem" == "true" ] && [ -s "${RAMFS_AUDIO_BASE}.cadu" ]; then
+  mkdir -p "$(dirname "${AUDIO_FILE_BASE}")"
+  if cp "${RAMFS_AUDIO_BASE}.cadu" "${AUDIO_FILE_BASE}.cadu"; then
+    log "Saved the recording to ${AUDIO_FILE_BASE}.cadu" "INFO"
+  else
+    log "Could not save the recording to ${AUDIO_FILE_BASE}.cadu" "WARN"
+  fi
+fi
+
 log "Removing old bmp, gcp, and dat files" "INFO"
 find "$NOAA_HOME/tmp/meteor" -type f \( -name "*.gcp" -o -name "*.bmp" -o -name "*.dat" \) -mtime +1 -delete >> $NOAA_LOG 2>&1
 

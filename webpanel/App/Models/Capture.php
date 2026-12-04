@@ -9,6 +9,7 @@ class Capture extends \Lib\Model {
   public $start_epoch;
   public $travel_direction;
   public $gain;
+  public $packets;   # packet radio text from the ISS recorder, or null
 
   # get a list of captures for the given page and total number
   # of configured images per page
@@ -253,6 +254,15 @@ class Capture extends \Lib\Model {
     if ($pass['has_histogram'] == '1') {
       array_push($enhancements, '-histogram.jpg');
     }
+
+    # extra pictures written by the ISS recorder (~/iss-recorder/record_iss.sh), if present
+    foreach (['-waterfall.png', '-145800.png', '-145825.png'] as $e) {
+      if (file_exists(Config::IMAGE_PATH . '/' . $pass['file_path'] . $e)) array_push($enhancements, $e);
+    }
+    # packet radio text decoded by the ISS recorder, if present (shown above the pictures)
+    $this->packets = null;
+    $packets_file = Config::IMAGE_PATH . '/' . $pass['file_path'] . '-packets.txt';
+    if (is_readable($packets_file)) $this->packets = file_get_contents($packets_file, false, null, 0, 200000);
 
     $this->enhancements = $enhancements;
   }

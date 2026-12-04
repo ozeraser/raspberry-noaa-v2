@@ -10,6 +10,17 @@
          <p align="right"> Enhancement details <a href="../enhancement_details.html" target="_blank">information</a></p>
  </div>
 
+  {# packet radio text from the ISS recorder. It comes off the air from strangers, so it is
+     always escaped. #}
+  {% if capture.packets is not null %}
+    <div class="card bg-light m-2 p-2">
+      <div class="card-body">
+        <h5 class="card-title">Packet radio via the ISS (145.825 MHz)</h5>
+        <pre style="white-space: pre-wrap; word-break: break-all; margin-bottom: 0;">{{ capture.packets|e('html') }}</pre>
+      </div>
+    </div>
+  {% endif %}
+
   {% set col_count = 0 %}
   {% set i = 0 %}
   {% set img_count = capture.enhancements|length %}

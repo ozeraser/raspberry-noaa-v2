@@ -7,9 +7,9 @@
 #   2+. List of image paths to send (can be 1-many)
 #
 # Example:
-#   ./scripts/push_processors/post_to_twitter.py "test annotation" "/srv/images/NOAA-18-20210212-091356-MCIR.jpg" \
-#                                                                  "/srv/images/NOAA-18-20210212-091356-HVC.jpg" \
-#                                                                  "/srv/images/NOAA-18-20210212-091356-MCIR-precip.jpg"
+#   ./scripts/push_processors/post_to_twitter.py "test annotation" "/srv/images/METEOR-M2-3-20240212-091356-321_corrected.jpg" \
+#                                                                  "/srv/images/METEOR-M2-3-20240212-091356-221_corrected.jpg" \
+#                                                                  "/srv/images/METEOR-M2-3-20240212-091356-Thermal_Channel_corrected.jpg"
 
 import os
 import sys
@@ -47,4 +47,4 @@ for image_group in images:
     image_links.append(res.media_id)
 
   # create post
-  client.create_tweet(text=annotation + '\n\n#NOAA #NOAA15 #NOAA18 #NOAA19 #MeteorM2_3 #MeteorM2_4 #weather #weathersats #APT #LRPT #wxtoimg #MeteorDemod #rtlsdr #gpredict #raspberrypi #RN2 #ISS', media_ids=image_links)
+  client.create_tweet(text=annotation + '\n\n#MeteorM2_3 #MeteorM2_4 #weather #weathersats #LRPT #MeteorDemod #rtlsdr #gpredict #raspberrypi #RN2 #ISS', media_ids=image_links)

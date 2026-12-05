@@ -7,7 +7,7 @@
 #   2. Message
 #
 # Example:
-#   ./scripts/push_processors/push_discord.sh /srv/images/NOAA-18-20210212-091356-MCIR.jpg "test"
+#   ./scripts/push_processors/push_discord.sh /srv/images/METEOR-M2-3-20240212-091356-321_corrected.jpg "test"
 
 # import common lib and settings
 . "$HOME/.noaa-v2.conf"

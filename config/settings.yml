@@ -120,10 +120,6 @@ meteor_recordings_max_mb: 500
 #        annotation (leave blank if you wish to exclude the antenna information annotation)
 #   show_sun_elevation - whether to show sun elevation in annotation
 #   show_pass_direction - show which direction the satellite is moving in the image annotation
-#   noaa_daytime_enhancements - list of enhancements to create images using during daytime captures
-#        (note: default value seen includes list of ALL supported image processors excluding 'avi' which must be explicitly added when opting to 'enable_animation' below )
-#   noaa_nighttime_enhancements - list of enhancements to create images using during nighttime captures
-#        (note: default value seen includes list of ALL supported image processors excluding 'avi' which must be explicitly added when opting to 'enable_animation' below )
 
 extend_for_annotation: true
 image_annotation_location: 'North'
@@ -134,9 +130,6 @@ antenna_information: ''
 show_sun_elevation: true
 show_pass_direction: true
 produce_spectrogram: false    #NOTE: no capture produces a spectrogram at the moment (it was a NOAA feature; the METEOR step is commented out in receive_meteor.sh)
-
-noaa_daytime_enhancements: 'MSA MSA-precip MCIR MCIR-precip HVC-precip HVCT-precip HVC HVCT ZA therm sea CC HE HF MD BD MB JF JJ LC TA WV NO histeq enhanced-IR'
-noaa_nighttime_enhancements: 'MCIR MCIR-precip HVCT ZA therm NO TA sea histeq enhanced-IR'
 
 meteor_daytime_enhancements: '221 321 124 MSA MCIR MCIR-precip HVC HVCT ZA therm sea CC HE HF MD BD MB JF JJ LC TA WV NO enhanced-IR'
 meteor_nighttime_enhancements: '654 456 MCIR MCIR-precip HVC HVCT ZA therm sea CC HE HF MD BD MB JF JJ LC TA WV NO enhanced-IR'
@@ -196,11 +189,6 @@ enable_satvis: true
 # in the passes view - note that the GIFs can be ~70 MiB and not cached
 # thus they slow down the page & can lead to quite big data usage
 enable_coronal: false
-
-# whether to enable the image video in the passes view - note that this
-# is by default disabled on "extra-small" devices such as phones due
-# to the processing and space requirements
-enable_animation: false
 
 # operating system configurations
 #   disable_wifi_power_mgmt - if running wireless internet and you want to

@@ -5,17 +5,11 @@
 {% endblock %}
 
 {% block pre_body %}
-  <br><center><h1><strong>NOAA APT and Meteor LRPT Satellite Receiver</strong></h1></center><br>
+  <br><center><h1><strong>Meteor LRPT Satellite Receiver</strong></h1></center><br>
   <div id="instruments" class="flex-container">
     {% if constant('Config\\Config::ENABLE_SATVIS') == 'true' %}
       <div id="satvis" class="d-none d-sm-block flex-child">
         <iframe name="satvis" src="https://satvis.space/?elements=Point,Label,SensorCone&layers=ArcGis&terrain=None&gs={{ constant('Config\\Config::BASE_STATION_LAT') }},{{ constant('Config\\Config::BASE_STATION_LON') }}&tags=Weather"></iframe>
-      </div>
-    {% endif %}
-
-    {% if constant('Config\\Config::ENABLE_ANIMATION') == 'true' %}
-      <div id="noaa-animation" class="d-none d-sm-block flex-child">
-        <video playsinline autoplay muted loop controls src="{{ constant('Config\\Config::ANIMATION_VIDEO_FILE') }}" width="100%" height="100%" type="video/webm, codecs=vp9"></video>
       </div>
     {% endif %}
   </div>

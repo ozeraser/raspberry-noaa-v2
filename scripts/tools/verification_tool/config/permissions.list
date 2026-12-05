@@ -224,7 +224,6 @@ file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/assets/css/pa
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/assets/js/admin.js
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/assets/js/tooltips.js
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/assets/web_img/favicon.ico
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/enhancement_details.html
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/index.php
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/files/disable-wifi-powermgmt.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/db_migrations/update_database.sh

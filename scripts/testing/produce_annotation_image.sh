@@ -27,9 +27,9 @@ OUT_FILE=$1
 yml_config=$(cat "${NOAA_HOME}/config/settings.yml")
 
 # inject variables for additional use
-yml_config=$(echo "${yml_config}" | sed -e "s/\.\.\.$/sat_name: 'NOAA 19'\n.../")                # sat_name
+yml_config=$(echo "${yml_config}" | sed -e "s/\.\.\.$/sat_name: 'METEOR-M2 3'\n.../")                # sat_name
 yml_config=$(echo "${yml_config}" | sed -e "s/\.\.\.$/capture_start: '19-02-2021 19:42'\n.../")  # capture_start
-yml_config=$(echo "${yml_config}" | sed -e "s/\.\.\.$/enhancement: 'MVC'\n.../")                 # enhancement
+yml_config=$(echo "${yml_config}" | sed -e "s/\.\.\.$/enhancement: '321_corrected'\n.../")                 # enhancement
 yml_config=$(echo "${yml_config}" | sed -e "s/\.\.\.$/sat_max_elevation: '42'\n.../")            # sat_max_elevation
 yml_config=$(echo "${yml_config}" | sed -e "s/\.\.\.$/sun_elevation: '56'\n.../")                # sun_elevation
 yml_config=$(echo "${yml_config}" | sed -e "s/\.\.\.$/pass_direction: Northbound\n.../")         # pass_direction

@@ -15,7 +15,7 @@
 #  10. Type of plot ('azel' for Azimuth/Elevation or 'direction' for Directional)
 #
 # Example:
-#   ./scripts/tools/polar_plot.py "NOAA 15" \
+#   ./scripts/tools/polar_plot.py "METEOR-M2 3" \
 #                                 "/home/{{ target_user }}/raspberry-noaa-v2/tmp/orbit.tle" \
 #                                 102394157 \
 #                                 102394167 \

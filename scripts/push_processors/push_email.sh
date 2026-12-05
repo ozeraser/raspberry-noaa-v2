@@ -13,7 +13,7 @@
 #   3. Email Subject
 #
 # Example:
-#   ./scripts/push_processors/push_email.sh test@test.com /srv/images/NOAA-18-20210212-091356-MCIR.jpg "Test"
+#   ./scripts/push_processors/push_email.sh test@test.com /srv/images/METEOR-M2-3-20240212-091356-321_corrected.jpg "Test"
 
 # import common lib and settings
 . "$HOME/.noaa-v2.conf"

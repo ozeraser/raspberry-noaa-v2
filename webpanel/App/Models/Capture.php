@@ -195,34 +195,10 @@ class Capture extends \Lib\Model {
         }
         $enhancements = array_merge($enhancements, $additional_enhancements);
         break;
-      case 1: // NOAA
-        if ($pass['daylight_pass'] == 1) {
-          $enhancements = array_map(function($x) { return "-" . $x . ".jpg"; }, explode(' ', Config::NOAA_DAY_ENHANCEMENTS));
-        } else {
-          $enhancements = array_map(function($x) { return "-" . $x . ".jpg"; }, explode(' ', Config::NOAA_NIGHT_ENHANCEMENTS));
-        }
-        $satdump_enhancements = [
-            "Clouds_Underlay.jpg",
-            "-224.jpg",
-            "-MSA_Rain.jpg",
-            "-MCIR_Rain.jpg",
-            "-Thermal_Channel.jpg",
-            "-Sea_Surface_Temperature.jpg",
-            "-WXtoImg_HVC_N15.jpg",
-            "-WXtoImg_HVC_N18.jpg",
-            "-WXtoImg_HVC_N19.jpg",
-            "-WXtoImg_NO.jpg",
-            "-APT-A.jpg",
-            "-APT-B.jpg",
-            "-APT_channel_A.jpg",
-            "-APT_channel_B.jpg",
-            "-raw.jpg",
-            "-A_individual_equalized.jpg",
-            "-B_individual_equalized.jpg",
-            "-AVHRR-1.jpg",
-            "-AVHRR-4.jpg"
-        ];
-        $enhancements = array_merge($enhancements, $satdump_enhancements);
+      default:
+        // any other satellite (for example captures added by the ISS recorder): no
+        // satellite-specific pictures here, the generic ones are added below
+        $enhancements = [];
         break;
     }
 

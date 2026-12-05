@@ -20,8 +20,6 @@ INPUT_JPG=$1
 OUTPUT_JPG=$2
 QUALITY=$3
 
-# TODO: DRY this up - it's the same between meteor/noaa normalization scripts
-
 # provide a long-form pass side
 pass_side_long="West"
 if [ "${PASS_SIDE}" == "E" ]; then
@@ -68,7 +66,6 @@ $CONVERT "${annotation}" -colorspace RGB -resize "${new_img_w}x${new_img_h}^" "$
 
 # extend the image if the user specified and didn't use
 # one of [West|Center|East] for the annotation location
-# TODO: DRY this up - this is the same code as in the NOAA script
 annotation_location=$(echo $IMAGE_ANNOTATION_LOCATION | tr '[:upper:]' '[:lower:]')
 extend_annotation=0
 if [ "${EXTEND_FOR_ANNOTATION}" == "true" ]; then

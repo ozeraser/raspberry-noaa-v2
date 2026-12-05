@@ -14,7 +14,7 @@
 # Changes: 
 #
 # 09-Jul-2024 - AI4Y 
-#    Unsetting XTERM varibles during scheduling passes, so that AT jobs are not running as XTERM envionmment which causes NOAA annotations 
+#    Unsetting XTERM varibles during scheduling passes, so that AT jobs are not running as XTERM envionmment which causes annotations 
 #    to fail due to : # (wkhtmltoimage:106508): Gtk-WARNING **: 19:48:38.546: cannot open display:
 
 # import common lib and settings
@@ -96,9 +96,6 @@ if [ "${update_tle}" == "1" ]; then
   #   because it cannot handle that level of sub-directory
   log "Clearing and re-creating TLE file with latest..." "INFO"
   echo -n "" > $TLE_OUTPUT
-  grep "NOAA 15" $WEATHER_TXT -A 2 >> $TLE_OUTPUT
-  grep "NOAA 18" $WEATHER_TXT -A 2 >> $TLE_OUTPUT
-  grep "NOAA 19" $WEATHER_TXT -A 2 >> $TLE_OUTPUT
   grep "METEOR-M 2" $WEATHER_TXT -A 2 >> $TLE_OUTPUT
   grep "METEOR-M2 3" $WEATHER_TXT -A 2 >> $TLE_OUTPUT
   grep "METEOR-M2 4" $WEATHER_TXT -A 2 >> $TLE_OUTPUT
@@ -151,18 +148,6 @@ fi
 
 # create schedules to call respective receive scripts
 log "Scheduling new capture jobs..." "INFO"
-if [ "$NOAA_15_SCHEDULE" == "true" ]; then
-  log "Scheduling NOAA 15 captures..." "INFO"
-  $NOAA_HOME/scripts/schedule_captures.sh "NOAA 15" "receive_noaa.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $NOAA_LOG 2>&1
-fi
-if [ "$NOAA_18_SCHEDULE" == "true" ]; then
-  log "Scheduling NOAA 18 captures..." "INFO"
-  $NOAA_HOME/scripts/schedule_captures.sh "NOAA 18" "receive_noaa.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $NOAA_LOG 2>&1
-fi
-if [ "$NOAA_19_SCHEDULE" == "true" ]; then
-  log "Scheduling NOAA 19 captures..." "INFO"
-  $NOAA_HOME/scripts/schedule_captures.sh "NOAA 19" "receive_noaa.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $NOAA_LOG 2>&1
-fi
 if [ "$METEOR_M2_3_SCHEDULE" == "true" ]; then
   log "Scheduling Meteor-M2 3 captures..." "INFO"
   $NOAA_HOME/scripts/schedule_captures.sh "METEOR-M2 3" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $NOAA_LOG 2>&1

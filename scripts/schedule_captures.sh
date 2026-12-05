@@ -9,7 +9,7 @@
 #            5. End time to predict passes (ms)
 #
 # Example:
-#   ./schedule_captures.sh "NOAA 18" "receive_noaa.sh" "weather.tle" 1617422399 1617425300
+#   ./schedule_captures.sh "METEOR-M2 3" "receive_meteor.sh" "orbit.tle" 1617422399 1617425300
 
 # import common lib and settings
 . "$HOME/.noaa-v2.conf"
@@ -22,15 +22,6 @@ TLE_FILE=$3
 START_TIME_MS=$4
 END_TIME_MS=$5
 
-if [ "$OBJ_NAME" == "NOAA 15" ]; then
-  SAT_MIN_ELEV=$NOAA_15_SAT_MIN_ELEV
-fi
-if [ "$OBJ_NAME" == "NOAA 18" ]; then
-  SAT_MIN_ELEV=$NOAA_18_SAT_MIN_ELEV
-fi
-if [ "$OBJ_NAME" == "NOAA 19" ]; then
-  SAT_MIN_ELEV=$NOAA_19_SAT_MIN_ELEV
-fi
 if [ "$OBJ_NAME" == "METEOR-M 2" ]; then
   SAT_MIN_ELEV=$METEOR_M2_3_SAT_MIN_ELEV
 fi

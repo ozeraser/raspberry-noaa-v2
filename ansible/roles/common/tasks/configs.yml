@@ -155,14 +155,6 @@
     group: "{{ target_user }}"
     mode: 0755
 
-- name: receive_noaa.sh ownership permissions
-  file:
-    path: /home/{{ target_user }}/raspberry-noaa-v2/scripts/receive_noaa.sh
-    state: file
-    owner: "{{ target_user }}"
-    group: "{{ target_user }}"
-    mode: 0755
-
 - name: receive_meteor.sh ownership permissions
   file:
     path: /home/{{ target_user }}/raspberry-noaa-v2/scripts/receive_meteor.sh

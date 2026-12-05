@@ -244,11 +244,6 @@ file 755 $USER $USER /home/$USER/raspberry-noaa-v2/install_and_upgrade.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/common.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/histogram.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/meteor_normalize_annotate.sh
-file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/noaa_avi.sh
-file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/noaa_enhancements.sh
-file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/noaa_histogram_data.sh
-file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/noaa_normalize_annotate.sh
-file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/noaa_pristine.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/polar_plot.py
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/spectrogram.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/image_processors/thumbnail.sh
@@ -263,7 +258,6 @@ file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/push_processors/push_
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/push_processors/push_slack.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/push_processors/push_twitter.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/receive_meteor.sh
-file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/receive_noaa.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/schedule_captures.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/schedule.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/select_best_overlapping_passes.py

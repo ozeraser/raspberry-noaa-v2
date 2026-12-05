@@ -38,8 +38,6 @@ IDENTIFY="/usr/bin/identify"
 PREDICT="/usr/bin/predict"
 RTL_FM="/usr/local/bin/rtl_fm"
 SQLITE3="/usr/bin/sqlite3"
-WXMAP="/usr/local/bin/wxmap"
-WXTOIMG="/usr/local/bin/wxtoimg"
 WKHTMLTOIMG="/usr/bin/wkhtmltoimage"
 METEORDEMOD="/usr/local/bin/meteordemod"
 SATDUMP="/usr/bin/satdump"
@@ -53,9 +51,6 @@ PUSH_PROC_DIR="${SCRIPTS_DIR}/push_processors"
 # frequency ranges for objects
 METEOR_M2_3_FREQ="137.9000"
 METEOR_M2_4_FREQ="137.9000"
-NOAA15_FREQ="137.6200"
-NOAA18_FREQ="137.9125"
-NOAA19_FREQ="137.1000"
 ELEKTRO_L3_FREQ="1691.0000"
 
 # current date and time

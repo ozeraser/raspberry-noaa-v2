@@ -18,11 +18,9 @@ ntp_server: ''
 
 # receiver settings
 #   receiver_type - the receiver type which program uses ('rtlsdr', 'airspy_mini', 'airspy_r2', 'airspy_hf_plus_discovery', 'hackrf', 'sdrplay' or 'mirisdr')
-#   noaa_decoder - which receiver method to use (either 'wxtoimg' or 'satdump')
 #   meteor_decoder - which receiver method to use (either 'meteordemod' or 'satdump')
 receiver_type: 'rtlsdr'
 
-noaa_decoder: 'wxtoimg'
 meteor_decoder: 'meteordemod'
 
 # test settings when running test scripts
@@ -45,39 +43,15 @@ test_freq_offset: 0
 #   <satellite_name>_sat_min_elevation - threshold for sat elevation for specific satellite captures
 #   <satellite_name>_memory_threshold - for METEOR satellite, minimum free memory (MB) required to store pass in RAM
 #   select_best_overlapping_passes - whether to select the best overlapping pass when multiple passes are available, or let user manually delete the passes
-#   select_meteor_pass_over_noaa - whether to select Meteor passes over NOAA when both are occuring at the same time
+#   select_meteor_pass_over_noaa - when a METEOR pass overlaps a pass of any other satellite (for example one added to the
+#        pass list by a separate scheduler), keep the METEOR pass (the name is historical)
 #   use_device_string - whether to use the device string scheduling passes when you have multiple SDR devices connected of the same type (most users should leave it to "false")
 
-noaa_memory_threshold: 50
 meteor_m2_memory_threshold: 10
 
 select_best_overlapping_passes: true
 select_meteor_pass_over_noaa: true
 use_device_string: false
-
-noaa_15_schedule: true
-noaa_15_sdr_device_id: 0
-noaa_15_freq_offset: 0
-noaa_15_enable_bias_tee: false
-noaa_15_gain: 29.7
-noaa_15_sun_min_elevation: 6
-noaa_15_sat_min_elevation: 30
-
-noaa_18_schedule: true
-noaa_18_sdr_device_id: 0
-noaa_18_freq_offset: 0
-noaa_18_enable_bias_tee: false
-noaa_18_gain: 29.7
-noaa_18_sun_min_elevation: 6
-noaa_18_sat_min_elevation: 30
-
-noaa_19_schedule: true
-noaa_19_sdr_device_id: 0
-noaa_19_freq_offset: 0
-noaa_19_enable_bias_tee: false
-noaa_19_gain: 29.7
-noaa_19_sun_min_elevation: 6
-noaa_19_sat_min_elevation: 30
 
 meteor_m2_3_schedule: true
 meteor_m2_3_sdr_device_id: 0
@@ -117,7 +91,6 @@ delete_older_than_n: 30
 
 # whether audio files should be deleted after images are created
 # if you choose to keep files, they will be automatically deleted after set number of days in delete_files_older_than_days (default is 3 days)
-delete_noaa_audio: false
 delete_meteor_audio: false
 delete_files_older_than_days: 3
 
@@ -132,15 +105,11 @@ meteor_recordings_max_mb: 500
 # processing settings
 #   flip_meteor_image - whether the meteor image should be flipped
 #   produce_spectrogram - whether to produce a spectrogram image of the audio recording
-#   noaa_crop_telemetry - whether to crop the left/right telemetry in image captures
 #   image_annotation_location - where to place the annotation in images - valid options are:
 #        NorthWest, North, NorthEast, West, Center, East, SouthWest, South, SouthEast
 #   extend_for_annotation - whether to create a black extension on the north/south location of
 #        the image to place the annotation into (vs. overlaying on the captured data)
 #        (note: this will ONLY work if the image_annotation_location is NOT one of [West|Center|East])
-#   produce_noaa_pristine_image - whether to produce a pristine image (unmodified) for larger
-#        composite-based use cases
-#   produce_noaa_pristine_histogram - whether to produce a histogram of the NOAA pristine image
 #   produce_polar_az_el_graph - whether to produce a polar graph that shows the pass
 #        azimuth and elevation over the course of the pass, truncated to satellite min elevation
 #   produce_polar_direction_graph - whether to produce a polar graph that shows the pass
@@ -155,37 +124,7 @@ meteor_recordings_max_mb: 500
 #        (note: default value seen includes list of ALL supported image processors excluding 'avi' which must be explicitly added when opting to 'enable_animation' below )
 #   noaa_nighttime_enhancements - list of enhancements to create images using during nighttime captures
 #        (note: default value seen includes list of ALL supported image processors excluding 'avi' which must be explicitly added when opting to 'enable_animation' below )
-#   noaa_crop_toptobottom - whether to crop the top and bottom noise out of the noaa capture
-#   noaa_interpolate - whether to interpolate and oversample the images (larger images produced)
-# settings for thermal map output for NOAA captures
-#   noaa_thermal_temp_overlay - whether to overlay a thermal map for color codes to temperature
-#   noaa_thermal_temp_overlay_location - where to place the thermal map in images - valid options are:
-#        NorthWest, North, NorthEast, West, Center, East, SouthWest, South, SouthEast
 
-# noaa map configurations
-# http://usradioguy.com/wp-content/uploads/2020/05/wxtoimgcommand-line.pdf
-#
-# note - colors are in format 0xRRGGBB (only applicable when the
-#        feature is enabled), where:
-#   RR: Red hex value
-#   GG: Green hex value
-#   BB: Blue hex value
-# Colors can alternatively be specified as one of the following:
-#   black, white, gray, light-gray, dark-gray, red, pink dark-red,
-#   light-red, # green, light-green, dark-green, black-green, blue,
-#   light-blue, dark-blue, black-blue, yellow, light-yellow, dark-yellow,
-#   magenta, light-magenta, dark-magenta, cyan, light-cyan, dark-cyan,
-#   orange, dark-orange, purple, lavender, violet, navy, turquoise,
-#   aquamarine, chartreuse, gold, beige, tan, brown, and maroon
-#
-#   noaa_map_crosshair_enable - whether to place a crosshairs on the base station location
-#   noaa_map_crosshair_color - color of base station crosshair
-#   noaa_map_grid_degrees - latitude/longitude lines drawn every grid degrees (default 10.0, 0.0 to disable)
-#   noaa_map_grid_color - color of gridlines for latitude/longitude
-#   noaa_map_country_border_enable - whether to enable country borders in images
-#   noaa_map_country_border_color - color of country borders
-#   noaa_map_state_border_enable - whether to enable state borders in images (Americas only)
-#   noaa_map_state_border_color - color of state borders (Americas only)
 extend_for_annotation: true
 image_annotation_location: 'North'
 produce_polar_az_el_graph: false
@@ -194,27 +133,10 @@ ground_station_location: ''
 antenna_information: ''
 show_sun_elevation: true
 show_pass_direction: true
-produce_spectrogram: false    #NOTE: the spectrogram option here is available for NOAA only, and the spectrogrma produced is from demodulated audio, not IQ baseband file
+produce_spectrogram: false    #NOTE: no capture produces a spectrogram at the moment (it was a NOAA feature; the METEOR step is commented out in receive_meteor.sh)
 
-noaa_crop_telemetry: false
-produce_noaa_pristine_image: false
-produce_noaa_pristine_histogram: false
 noaa_daytime_enhancements: 'MSA MSA-precip MCIR MCIR-precip HVC-precip HVCT-precip HVC HVCT ZA therm sea CC HE HF MD BD MB JF JJ LC TA WV NO histeq enhanced-IR'
 noaa_nighttime_enhancements: 'MCIR MCIR-precip HVCT ZA therm NO TA sea histeq enhanced-IR'
-noaa_crop_toptobottom: false
-noaa_interpolate: false
-noaa_jpg_image_quality: 90
-noaa_thermal_temp_overlay: true
-noaa_thermal_temp_overlay_location: 'NorthEast'
-noaa_map_crosshair_enable: true
-noaa_map_crosshair_color: "0xcc3030"
-noaa_map_grid_degrees: 10.0
-noaa_map_grid_color: "0xff0000"
-noaa_map_country_border_enable: true
-noaa_map_country_border_color: "0xffff00"
-noaa_map_state_border_enable: true
-noaa_map_state_border_color: "0xffff00"
-wxtoimg_map_offset: 10.5                    #Change this value only if you see map offsets from the ground on WXtoImg NOAA images
 
 meteor_daytime_enhancements: '221 321 124 MSA MCIR MCIR-precip HVC HVCT ZA therm sea CC HE HF MD BD MB JF JJ LC TA WV NO enhanced-IR'
 meteor_nighttime_enhancements: '654 456 MCIR MCIR-precip HVC HVCT ZA therm sea CC HE HF MD BD MB JF JJ LC TA WV NO enhanced-IR'
@@ -301,7 +223,7 @@ disable_at_mail: false
 #   enable_matrix_push - whether to push images to a Matrix room
 #     * see docs/matrix_push.md for instructions
 
-# Whether you want to contribute to creation of community created Meteor and NOAA composites gathered from RN2 stations from all around the world
+# Whether you want to contribute to creation of community created Meteor composites gathered from RN2 stations from all around the world
 # We do not collect any personal data
 # Thank you very much if you choose to contribute :)
 
@@ -312,7 +234,6 @@ enable_email_push: false
 email_push_address: test@ifttt.com
 enable_email_schedule_push: false
 enable_discord_push: true
-discord_noaa_webhook_url: 'https://discord.com/api/webhooks/1135901731918717068/ZELG3Sv1fRxQ8KgoYtMMOBYM07az0yIkzeLdad-8WxxhV-F8LhPQdZFFon044awMvLsD'
 discord_meteor_webhook_url: 'https://discord.com/api/webhooks/1135901731918717068/ZELG3Sv1fRxQ8KgoYtMMOBYM07az0yIkzeLdad-8WxxhV-F8LhPQdZFFon044awMvLsD'
 enable_pushover_push: false
 pushover_link_url: 'https://<url-to-webpanel>/captures/listImages'

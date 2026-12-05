@@ -53,7 +53,7 @@
             "type": "bool",
             "value": true,
             "name": "Play Audio",
-            "description": "Automatically play audio from pipelines that support it,\nlike NOAA APT and Inmarsat Aero"
+            "description": "Automatically play audio from pipelines that support it,\nlike Inmarsat Aero"
         },
         "finish_processing_after_live": {
             "type": "bool",
@@ -336,9 +336,6 @@
             // 28054, // DMSP-F16
             // 29522, // DMSP-F17
             // 35951, // DMSP-F18
-            // 25338, // NOAA-15
-            // 28654, // NOAA-18
-            // 33591, // NOAA-19
             // 32958, // FengYun-3A
             // 37214, // FengYun-3B
             // 39260, // FengYun-3C
@@ -610,8 +607,8 @@
                         "apply_lut": true,
                         "description": "descriptions/ThermalCal.md",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "therm" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -620,7 +617,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -722,8 +719,8 @@
                             "blend": true,
                             "invert": false
                         },
-                        "autogen": {{ "true" if "MSA" in noaa_daytime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -732,7 +729,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -762,8 +759,8 @@
                             "blend": true,
                             "invert": false
                         },
-                        "autogen": {{ "true" if "MSA" in noaa_daytime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -772,7 +769,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -875,8 +872,8 @@
                                 "max": 307.15
                             }
                         },
-                        "autogen": {{ "true" if "sea" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -885,7 +882,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -919,8 +916,8 @@
                                 "max": 1000
                             }
                         },
-                        "autogen": {{ "true" if "fire" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -929,7 +926,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -958,8 +955,8 @@
                                 "max": 155.2782819316993
                             }
                         },
-                        "autogen": {{ "true" if "NO" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -968,7 +965,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -998,8 +995,8 @@
                         "lut": "lut/cal/WXtoImg-ZA.png",
                         "description": "descriptions/ZA.md",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "ZA" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1008,7 +1005,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1038,8 +1035,8 @@
                             }
                         },
                         "geo_correct": true,
-                        "autogen": {{ "true" if "MB" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1048,7 +1045,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1078,8 +1075,8 @@
                             }
                         },
                         "geo_correct": true,
-                        "autogen": {{ "true" if "MD" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1088,7 +1085,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1118,8 +1115,8 @@
                         "description": "descriptions/BD.md",
                         "lut": "lut/cal/WXtoImg-BD.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "BD" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1128,7 +1125,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1158,8 +1155,8 @@
                         "description": "descriptions/CC.md",
                         "lut": "lut/cal/WXtoImg-CC.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "CC" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1168,7 +1165,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1198,8 +1195,8 @@
                         "description": "descriptions/EC.md",
                         "lut": "lut/cal/WXtoImg-EC.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "EC" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1208,7 +1205,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1238,8 +1235,8 @@
                         "description": "descriptions/HE.md",
                         "lut": "lut/cal/WXtoImg-HE.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "HE" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1248,7 +1245,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1278,8 +1275,8 @@
                         "description": "descriptions/HF.md",
                         "lut": "lut/cal/WXtoImg-HF.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "HF" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1288,7 +1285,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1318,8 +1315,8 @@
                         "description": "descriptions/JF.md",
                         "lut": "lut/cal/WXtoImg-JF.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "JF" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1328,7 +1325,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1358,8 +1355,8 @@
                         "description": "descriptions/JJ.md",
                         "lut": "lut/cal/WXtoImg-JJ.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "JJ" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1368,7 +1365,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1398,8 +1395,8 @@
                         "description": "descriptions/TA.md",
                         "lut": "lut/cal/WXtoImg-TA.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "TA" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1408,7 +1405,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1431,8 +1428,8 @@
                         "description": "descriptions/EnhancedIR.md",
                         "lut": "lut/cal/EnhancedIR.png",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "enhanced-IR" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1441,7 +1438,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1523,141 +1520,13 @@
                             }
                         }
                     },
-                    "APT channel A": {
-                        "equation": "cha",
-                        "geo_correct": true,
-                        "equalize": true
-                    },
-                    "APT channel B": {
-                        "equation": "chb",
-                        "geo_correct": true,
-                        "equalize": true
-                    },
-                    "MCIR (Uncalibrated)": {
-                        "channels": "chb",
-                        "cpp": "underlay_with_clouds",
-                        "description": "descriptions/MCIR.md",
-                        "vars": {
-                            "minoffset": 0.0,
-                            "scalar": 1.0,
-                            "thresold": 0.0,
-                            "blend": true,
-                            "invert": false
-                        },
-                        "autogen": {{ "true" if "MCIR" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
-                        "borders_color": [
-                            1.0,
-                            1.0,
-                            0.0
-                        ],
-                        "project": {
-                            "width": 2048,
-                            "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
-                            "map_overlay_colors": [
-                                1.0,
-                                1.0,
-                                0.0
-                            ],
-                            "individual_equalize": false,
-                            "config": {
-                                "type": "stereo",
-                                "lat0": {{ latitude }},
-                                "lon0": {{ longitude }},
-                                "scalar_x": 2000,
-                                "scalar_y": -2000,
-                                "offset_x": -2048000,
-                                "offset_y": 2048000
-                            }
-                        }
-                    },
-                    "MSA (Uncalibrated)": {
-                        "channels": "cha",
-                        "cpp": "underlay_with_clouds",
-                        "description": "descriptions/MSA.md",
-                        "vars": {
-                            "minoffset": 0.0,
-                            "scalar": 0.95,
-                            "thresold": 0.0,
-                            "blend": true,
-                            "invert": false
-                        },
-                        "geo_correct": true,
-                        "autogen": {{ "true" if "MSA" in noaa_daytime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
-                        "borders_color": [
-                            1.0,
-                            1.0,
-                            0.0
-                        ],
-                        "project": {
-                            "width": 2048,
-                            "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
-                            "map_overlay_colors": [
-                                1.0,
-                                1.0,
-                                0.0
-                            ],
-                            "individual_equalize": false,
-                            "config": {
-                                "type": "stereo",
-                                "lat0": {{ latitude }},
-                                "lon0": {{ longitude }},
-                                "scalar_x": 2000,
-                                "scalar_y": -2000,
-                                "offset_x": -2048000,
-                                "offset_y": 2048000
-                            }
-                        }
-                    },
-                    "MCIR Rain (Uncalibrated)": {
-                        "channels": "cha, chb",
-                        "lua": "scripted_compos/underlay_with_clouds_lut.lua",
-                        "description": "descriptions/MCIR_precip.md",
-                        "vars": {
-                            "minoffset": 0.21,
-                            "scalar": 1.0,
-                            "thresold": 0.8,
-                            "lut": "lut/WXtoImg-NO_mod_APT.png"
-                        },
-                        "geo_correct": true,
-                        "autogen": {{ "true" if "MCIR-precip" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
-                        "borders_color": [
-                            1.0,
-                            1.0,
-                            0.0
-                        ],
-                        "project": {
-                            "width": 2048,
-                            "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
-                            "map_overlay_colors": [
-                                1.0,
-                                1.0,
-                                0.0
-                            ],
-                            "individual_equalize": false,
-                            "config": {
-                                "type": "stereo",
-                                "lat0": {{ latitude }},
-                                "lon0": {{ longitude }},
-                                "scalar_x": 2000,
-                                "scalar_y": -2000,
-                                "offset_x": -2048000,
-                                "offset_y": 2048000
-                            }
-                        }
-                    },
                     "HVC (channel 1)": {
                         "lut": "lut/WXtoImg-HVC-1.png",
                         "description": "descriptions/HVC.md",
                         "channels": "ch1, ch4",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "HVC" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1666,7 +1535,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,
@@ -1689,8 +1558,8 @@
                         "description": "descriptions/HVC.md",
                         "channels": "ch2, ch4",
                         "geo_correct": true,
-                        "autogen": {{ "true" if "HVC" in noaa_nighttime_enhancements.split(' ') else "false" }},
-                        "draw_map_overlay": {{ noaa_map_country_border_enable|lower }},
+                        "autogen": false,
+                        "draw_map_overlay": true,
                         "borders_color": [
                             1.0,
                             1.0,
@@ -1699,7 +1568,7 @@
                         "project": {
                             "width": 2048,
                             "height": 2048,
-                            "draw_map": {{ noaa_map_country_border_enable|lower }},
+                            "draw_map": true,
                             "map_overlay_colors": [
                                 1.0,
                                 1.0,

@@ -104,7 +104,6 @@ file 644 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/files/in
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/files/mastodon.conf
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/files/rtlsdr.conf
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/files/tweepy.conf
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/files/wxtoimglic
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/handlers/main.yml
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/tasks/configs.yml
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/tasks/dependencies.yml
@@ -164,17 +163,11 @@ file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/webpanel_screenshots.md
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/LICENSE
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/README.md
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/testing/Vera.ttf
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/config/package_arm64.list
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/config/package.list
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/config/permissions.list
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/config/permissions_other.list
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/meteordemod-input.cadu
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/meteordemod-input.tle
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/wxtoimg-input.tle
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/wxtoimg-input.wav
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/wxtoimg-map-input.png
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/wxtoimg-map-output.png
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/wxtoimg-mcir-output.jpg
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/anydesk_6.3.0-1_amd64.deb
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/anydesk_6.3.0-1_armhf.deb
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/predict_2.2.3-4-b2_amd64.deb
@@ -185,8 +178,6 @@ file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/satdump_1.2.1-397f9e
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/satdump_1.2.1-397f9ed6_bookworm_armhf.deb
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/satdump_1.2.1-397f9ed6_bullseye_amd64.deb
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/satdump_1.2.1-397f9ed6_bullseye_armhf.deb
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/wxtoimg-amd64-2.11.2-beta.deb
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/software/wxtoimg-armhf-2.11.2-beta.deb
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/templates/fstab
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/App/Controllers/AdminController.php
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/App/Controllers/CapturesController.php
@@ -235,7 +226,6 @@ file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/assets/js/too
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/assets/web_img/favicon.ico
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/enhancement_details.html
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/webpanel/public/index.php
-file 644 $USER $USER /home/$USER/.wxtoimglic
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/ansible/roles/common/files/disable-wifi-powermgmt.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/db_migrations/update_database.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/docs/assets/images/oversaturated_scan.jpg
@@ -273,7 +263,6 @@ file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/atrm_rule_and_r
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/db_backup.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/jinja2_to_file.py
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/scratch_perms.sh
-file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/set_os_config_kernel8.sh
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/sun.py
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/validate_yaml.py
 file 755 $USER $USER /home/$USER/raspberry-noaa-v2/scripts/tools/verification_tool/config/build_permissions_list.sh

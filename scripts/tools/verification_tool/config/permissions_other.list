@@ -14,4 +14,3 @@ directory 775 $USER www-data /srv/images
 directory 775 $USER www-data /srv/images/thumb
 directory 775 $USER $USER /srv/audio
 directory 775 $USER $USER /srv/audio/meteor
-directory 775 $USER $USER /srv/audio/noaa

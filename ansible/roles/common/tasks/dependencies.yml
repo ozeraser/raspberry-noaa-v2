@@ -60,20 +60,6 @@
       - libopencv-dev
       - python3-opencv
 
-- name: Install required wxtoimg 32-bit dependencies (arm64)
-  become: yes
-  apt:
-    update_cache: yes
-    state: present
-    name:
-      - libc6:armhf
-      - libstdc++6:armhf
-      - libasound2:armhf
-      - libx11-6:armhf
-      - libxft-dev:armhf
-      - libxft2:armhf
-  when: system_architecture == 'arm64'
-
 #This was included because, for a period of time, SatDump didn't have dependencies included in the .deb file
 
 #- name: Installing SatDump dependencies part 1
@@ -204,20 +190,6 @@
   become: yes
   apt:
     deb: "{{ noaa_home }}/software/satdump_1.2.1-397f9ed6_{{ raspbian_version.stdout }}_{{ system_architecture }}.deb"
-    state: present
-    update_cache: no
-
-- name: Create WXtoImg symbolic link for ARM64 architecture
-  file:
-    src: "/home/{{ target_user }}/raspberry-noaa-v2/software/wxtoimg-armhf-2.11.2-beta.deb"
-    dest: "/home/{{ target_user }}/raspberry-noaa-v2/software/wxtoimg-arm64-2.11.2-beta.deb"
-    state: link
-  when: system_architecture == 'arm64'
-
-- name: Installing WXtoImg
-  become: yes
-  apt:
-    deb: "{{ noaa_home }}/software/wxtoimg-{{ system_architecture }}-2.11.2-beta.deb"
     state: present
     update_cache: no
 

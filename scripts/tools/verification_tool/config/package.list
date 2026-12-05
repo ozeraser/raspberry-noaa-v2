@@ -51,5 +51,4 @@ socat
 sox
 sqlite3
 wkhtmltopdf
-wxtoimg
 zlib1g-dev

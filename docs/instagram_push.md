@@ -31,7 +31,7 @@ from the command line and pass an actual image file to the command like so:
 
 Note that the test image needs to be of appropriate dimensions for Instagram post, as they only allow specific aspect ratios and resolutions. This is taken care of automatically in the receive scripts by the RN2, but for testing, I'd suggest you use some stock square image from the internet.
 If all goes well and the image paths passed are files that actually exist, you should see a new post on your
-Instagram page! Currently we support only one image per post, which is actually MSA and MSA-precip during the day, or MCIR and MCIR-precip during the night stitched together for NOAA, while for Meteor the first available image (321, 221 or thermal). Carousel is to be implemented!
+Instagram page! Currently we support only one image per post: the first available Meteor image (321, 221 or thermal). Carousel is to be implemented!
 
 ## Profit
 

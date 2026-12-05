@@ -142,11 +142,7 @@ In settings.yml you must to enable use_device_string
 For each satellite that you want to assign a specific device id for, you must update its respective value. 
 
 	Example only...
- 	noaa_15_sdr_device_id: 1
-	noaa_18_sdr_device_id: 1
-	noaa_19_sdr_device_id: 1
-
-	meteor_m2_3_sdr_device_id: 2
+	meteor_m2_3_sdr_device_id: 1
 	meteor_m2_4_sdr_device_id: 2
  
 
@@ -162,7 +158,7 @@ For each satellite that you want to assign a specific device id for, you must up
 
 Search for source_id by typing `/source_id`   with each repeating forward `/` you type it should search through the file for occurances.
 
-Here you can see satdump saw both serial #1 & serial #2, since I set NOAA 15 to use Serial #1, that is what it used for source_id : "1"
+Here you can see satdump saw both serial #1 & serial #2, since I set METEOR-M2 3 to use Serial #1, that is what it used for source_id : "1"
 
 	[15:24:52 - 12/08/2024] ^[[36m(D) Device RTLSDRBlog Blog V4 #1
 	[15:24:52 - 12/08/2024] ^[[36m(D) Device RTLSDRBlog Blog V4 #2

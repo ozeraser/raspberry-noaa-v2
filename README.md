@@ -7,6 +7,11 @@ This is a fork of [jekhokie/raspberry-noaa-v2](https://github.com/jekhokie/raspb
 a Zero 2 W is a far cheaper weather-satellite station, but the original software expects much more memory than it has.
 The changes come from running it unattended for METEOR-M passes over WiFi. Everything else is the original project.
 
+**NOAA support has been removed.** NOAA-15, NOAA-18 and NOAA-19 stopped their APT transmissions in 2025, so this build
+has no NOAA capture, processing, scheduling, settings or wxtoimg any more; it receives METEOR-M only. The "noaa" in names
+such as `raspberry-noaa-v2`, `NOAA_HOME`, `~/.noaa-v2.conf` and the log and database paths is historical and is kept so
+existing installs keep working. NOAA settings left in an existing `settings.yml` are ignored.
+
 **Pair it with the low-memory decoder: [ozeraser/MeteorDemod](https://github.com/ozeraser/MeteorDemod).** It builds the
 pictures a band of rows at a time instead of all at once, so a pass that needed about 477 MB now needs about 100 MB and
 finishes several times faster. See its README for the measurements.
@@ -19,6 +24,7 @@ finishes several times faster. See its README for the measurements.
 | MeteorDemod settings for 512 MB boards | The extra composites are off and the coarse projection map is on. With everything on, MeteorDemod needed close to 480 MB and the Zero 2 W ran out of memory. `CoarseProjectionMap` needs the low-memory build above; other builds ignore it. |
 | Web panel shows ISS recorder output | Waterfall and channel pictures and decoded packet text written next to a capture are shown on its page (packet text is always HTML-escaped). |
 | Helper scripts are executable | They are run directly by cron, `at` and the install scripts. |
+| NOAA APT support removed | NOAA-15, NOAA-18 and NOAA-19 stopped APT transmissions in 2025. The NOAA receive and image scripts, NOAA scheduling and settings, wxtoimg, the NOAA parts of the SatDump config and the web panel's NOAA picture handling and animation are gone. METEOR capture and processing are unchanged. |
 
 ---
 
@@ -30,11 +36,7 @@ updates. All original content has been preserved (as have all commits up to the 
 original creators. Please see the "Credits" section of this README for additional info and contributions from the fantastic
 NOAA/METEOR community!._**
 
-Wanting to give this version a go but not sure what's involved to get from the original raspberry-noaa to raspberry-noaa-v2? Check
-out this simple [migration document](docs/migrate_from_raspberry_noaa.md) that explains the few commands you need to run and retain
-your original data!
-
-Finally, if you're looking for one of the cheapest ways to get started from an antenna perspective, check [this](https://jekhokie.github.io/noaa/satellite/rf/antenna/sdr/2019/05/31/noaa-satellite-imagery-sdr.html) out, specifically around how to use a cheap rabbit ears antenna as a dipole for capturing NOAA and Meteor images!
+Finally, if you're looking for one of the cheapest ways to get started from an antenna perspective, check [this](https://jekhokie.github.io/noaa/satellite/rf/antenna/sdr/2019/05/31/noaa-satellite-imagery-sdr.html) out, specifically around how to use a cheap rabbit ears antenna as a dipole for capturing Meteor images!
 
 # Announcements
 
@@ -42,7 +44,7 @@ Finally, if you're looking for one of the cheapest ways to get started from an a
 
 # Raspberry NOAA (...and Meteor) V2
 
-NOAA and Meteor-M 2 satellite imagery capture setup for the regular 64-bit Debian Bookworm & Bullseye computers and 64-bit Raspberry OS version Bookworm!
+Meteor-M 2 satellite imagery capture setup for the regular 64-bit Debian Bookworm & Bullseye computers and 64-bit Raspberry OS version Bookworm!
 
 As of September 2023, raspberry-noaa-v2 officially works on any Debian-based distro! This project has been developed and tested on LMDE 6 "Faye" which is similar to the original Linux Mint, although the regular Mint is based on Ubuntu, while LMDE is based directly on Debian (Linux Mint Debian Edition). It can be downloaded from here: [https://mirrors.layeronline.com/linuxmint/debian/lmde-6-cinnamon-64bit.iso](https://mirrors.layeronline.com/linuxmint/debian/lmde-6-cinnamon-64bit.iso)
 
@@ -90,9 +92,6 @@ nano config/settings.yml
 ./install_and_upgrade.sh
 ```
 
-Once complete, follow the [migration document](docs/migrate_from_raspberry_noaa.md) if you want to migrate from the original raspberry-noaa
-to this version 2 (keep your previous captures and make them visible).
-
 In addition, if you have elected to run a TLS-enabled web server, see [THIS LINK](docs/tls_webserver.md) for some additional information
 on how to set up an admin login and get your Let's Encrypt signed TLS/SSL certificate.
 
@@ -124,13 +123,6 @@ If you test with another OS - again, please submit a PR and let us know how it w
 
 If you're interested in the details behind the original raspberry-noaa hardware compatibility tests, see the [hardware](docs/hardware.md)
 document.
-
-## wxtoimg License Terms Acceptance
-
-Use of this framework assumes acceptance of the wxtoimg license terms and will automatically "accept" the terms as part of the installation.
-You MUST review the license prior to installing this framework, which can be viewed under the "Terms and Conditions" section of the
-[wxtoimg manual](https://wxtoimgrestored.xyz/downloads/wxgui.pdf). If you disagree with the WXtoImg terms, please do not install or
-use this framework.
 
 ## Prerequisites
 
@@ -188,8 +180,7 @@ nano config/settings.yml
 ./install_and_upgrade.sh
 ```
 
-Once the script completes, you can either follow the [migration document](docs/migrate_from_raspberry_noaa.md) (if you had previously
-been using raspberry-noaa on this device) or, if this is a brand new setup, just visit the webpanel and get going!
+Once the script completes, just visit the webpanel and get going!
 
 **NOTE**: If you have elected to run a TLS-enabled web server, see [THIS LINK](docs/tls_webserver.md) for some additional information
 on how to handle self-signed certificates when attempting to visit your webpanel and enabling auth for the admin pages.
@@ -251,7 +242,7 @@ output file in `/var/log/raspberry-noaa-v2/output.log` to investigate potential 
 
 **Introduction of verification tool**
 
-The verification tool can be used to help identify RN2 installation/configuration issues which may potentially prevent proper functioning of capture/decode/processing of APT telemetry data.
+The verification tool can be used to help identify RN2 installation/configuration issues which may potentially prevent proper functioning of capture/decode/processing of METEOR LRPT data.
 
 Execute the verification script by passing the required argument [ quick | full ]
 
@@ -264,8 +255,6 @@ Execute the verification script by passing the required argument [ quick | full 
 
     nxing web page returned 200 OK status to confirm Web Portal is up.
     satdump live capture for 1 second to ensure it runs without error.
-    wxmap generates an overlay map image which can be found       : $HOME/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/wxtoimg-map-output.png
-    wxtoimg generates MCIR enhanced image which can be founnd     :  $HOME/raspberry-noaa-v2/scripts/tools/verification_tool/test_files/wxtoimg-mcir-output.jpg
     meteordemod -h is executed to ensure it runs without error.
 
    When FULL mode is choosen meterdemod fully decodes a staged cadu file :
@@ -276,8 +265,8 @@ Still having problems? You can email MihajloPi at mihajlo.raspberrypi@gmail.com 
 
 ## Additional Feature Information
 
-The decoding model has been changed with release 3.0 to default to using satdump_live based capture via Python for both Meteor 
-(which was previously an option) and now also for NOAA. This will open the platform up for developers to integrate alternative hardware capture than RTL-SDR.
+The decoding model has been changed with release 3.0 to default to using satdump_live based capture via Python for Meteor
+(which was previously an option). This will open the platform up for developers to integrate alternative hardware capture than RTL-SDR.
 
 For additional information on some of the capabilities included in this framework, see below:
 

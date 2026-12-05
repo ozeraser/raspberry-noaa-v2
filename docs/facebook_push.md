@@ -27,7 +27,7 @@ from the command line and pass an actual image file (or many) to the command lik
 
 ```bash
 ${HOME}/raspberry-noaa-v2/scripts/push_processors/push_facebook.py  "test annotation" \
-        "/srv/images/NOAA-15-20240826-143009-HVCT.jpg /srv/images/NOAA-15-20240826-143009-sea.jpg /srv/images/NOAA-15-20240826-143009-polar-direction.png"
+        "/srv/images/METEOR-M2-3-20240826-143009-321_corrected.jpg /srv/images/METEOR-M2-3-20240826-143009-Thermal_Channel_corrected.jpg /srv/images/METEOR-M2-3-20240826-143009-polar-direction.png"
 ```
 
 If all goes well and the image paths passed are files that actually exist, you should see a new post on your

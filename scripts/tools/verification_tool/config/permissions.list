@@ -154,7 +154,6 @@ file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/hardware.md
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/instagram_push.md
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/matrix_push.md
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/meteor.md
-file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/migrate_from_raspberry_noaa.md
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/pruning.md
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/tls_webserver.md
 file 644 $USER $USER /home/$USER/raspberry-noaa-v2/docs/troubleshooting.md

@@ -48,7 +48,7 @@ an exsting image (or any image for that matter). Simply run the following below,
 address you want to send the email to (such as the one configured in your `config/settings.yml` file, for example):
 
 ```bash
-mpack -s "This is a test" /srv/images/NOAA-18-20210211-205249-MCIR.jpg <DEST_EMAIL>
+mpack -s "This is a test" /srv/images/METEOR-M2-3-20240211-205249-321_corrected.jpg <DEST_EMAIL>
 ```
 
 If all goes well, an email will be sent to `<DEST_EMAIL>` with the subject "This is a test" and the body of the email

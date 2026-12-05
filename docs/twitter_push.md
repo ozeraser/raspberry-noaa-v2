@@ -30,9 +30,9 @@ from the command line and pass an actual image file (or many) to the command lik
 
 ```bash
 ./scripts/push_processors/push_twitter.sh "test annotation" \
-                                          "/srv/images/NOAA-18-20210212-091356-MCIR.jpg" \
-                                          "/srv/images/NOAA-19-20210311-060645-ZA.jpg"   \
-                                          "/srv/images/NOAA-19-20210311-060645-spectrogram.png"
+                                          "/srv/images/METEOR-M2-3-20240212-091356-321_corrected.jpg" \
+                                          "/srv/images/METEOR-M2-4-20240311-060645-221_corrected.jpg"   \
+                                          "/srv/images/METEOR-M2-4-20240311-060645-polar-direction.png"
 ```
 
 If all goes well and the image paths passed are files that actually exist, you should see a new post on your

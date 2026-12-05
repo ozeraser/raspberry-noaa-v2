@@ -38,7 +38,7 @@ from station.database import PassDatabase
 from station.jobs import STATE_SCHEDULED, JobLedger, JobRecord
 from station.models import Event, describe_time
 from station.plan_sources import ExternalPlanSource, LocalPlanSource, PlanSource
-from station.plugin import PluginError
+from station.plugin import Plugin, PluginError
 from station.runner import JobRunner
 from station.scheduler import Scheduler
 from station.tle import plugin_tle_path, read_tle_entries
@@ -107,7 +107,7 @@ def command_list_plugins(context: StationContext, options: argparse.Namespace) -
     return 0
 
 
-def describe_plugin(context: StationContext, plugin) -> dict:
+def describe_plugin(context: StationContext, plugin: Plugin) -> dict:
     """Everything about a plugin as plain data (also what Home Assistant will be offered)."""
     values = context.settings_for(plugin)
     settings = []

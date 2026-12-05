@@ -341,7 +341,7 @@ Run from the repo folder (`cd ~/raspberry-noaa-v2`):
 | `python3 -m station schedule --dry-run` | show the plan and every clash decision; changes nothing |
 | `python3 -m station schedule` | plan and queue (what `schedule.sh` calls) |
 | `python3 -m station jobs` | the core's jobs: state, `at` job number, last message |
-| `python3 -m station run <job id>` | run a job now (what `at` calls) - also re-processes a finished one |
+| `python3 -m station run <job id>` | run a scheduled job now (what `at` calls); a finished job is not run again |
 | `python3 -m station run-now <plugin> [--target NAME] [--seconds N]` | make a job starting now and run it |
 | `python3 -m station unschedule [--dry-run]` | remove all of the core's own future jobs and rows |
 | `python3 -m station clear-classic [--dry-run]` | remove queued classic `receive_meteor.sh` jobs and their rows |

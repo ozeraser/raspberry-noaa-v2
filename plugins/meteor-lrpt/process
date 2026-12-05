@@ -17,8 +17,8 @@
 # Output:
 #   pictures in OUTPUT_DIR/THUMB_DIR; $RESULT_FILE lists them with the decoded_passes values.
 #
-# Example (by hand, re-processing a kept recording is easiest through a job):
-#   python3 -m station run <job id>      # see `python3 -m station jobs`
+# Example (by hand; acquire and process together):
+#   python3 -m station run-now meteor-lrpt --target "METEOR-M2 3" --seconds 600
 
 set -u
 . "$STATION_HOME/station/plugin_helpers.sh"

@@ -98,6 +98,10 @@ class JobRunner:
         if record is None:
             self.log.error(f"{job_id}: no such job record in {self.ledger.jobs_dir}")
             return 1
+        if record.state == STATE_FINISHED:
+            # leave the record of the good run alone; the pass is over, so acquire cannot run again
+            self.log.error(f"{job_id}: already finished ({record.message}) - nothing done")
+            return 1
         plugin = self.context.plugin_named(record.plugin_name)
         if plugin is None:
             return self.finish(record, False, f"plugin '{record.plugin_name}' is missing or broken")

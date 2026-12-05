@@ -105,6 +105,14 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("running acquire", log_text)
         self.assertIn("filed capture", log_text)
 
+    def test_finished_job_is_not_run_again(self) -> None:
+        runner, record = self.prepare_job()
+        self.assertEqual(runner.run(record.job_id), 0)
+        self.assertEqual(runner.run(record.job_id), 1)
+        saved = runner.ledger.load(record.job_id)
+        self.assertEqual(saved.state, STATE_FINISHED)
+        self.assertEqual(saved.message, "toy picture")
+
     def test_delete_raw_data_setting_skips_the_copy(self) -> None:
         self.station.write_plugins_yml("plugins:\n  toy:\n    settings:\n      delete_raw_data: true\n")
         runner, record = self.prepare_job()

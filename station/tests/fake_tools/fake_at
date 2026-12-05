@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Test stand-in for `at`, `atq` and `atrm` (this file is linked under those three names).
+
+What it does:
+    Keeps queued jobs in $FAKE_AT_DIR/jobs.json instead of the real at spool, so tests can
+    check exactly which jobs were added or removed, in which queue.
+        at -q Q -t YYYYmmddHHMM [-M]   reads the command from stdin, prints "job N at ..."
+        at -c N                        prints the job's command
+        atq [-q Q]                     lists jobs: "N<TAB>date Q user"
+        atrm N...                      removes jobs
+Inputs:
+    FAKE_AT_DIR environment variable (a folder the test owns).
+Example:
+    echo "echo hi" | FAKE_AT_DIR=/tmp/x ./at -q p -t 202612051143
+"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+state_dir = Path(os.environ["FAKE_AT_DIR"])
+state_file = state_dir / "jobs.json"
+
+
+def load() -> dict:
+    if state_file.exists():
+        return json.loads(state_file.read_text())
+    return {"next_id": 1, "jobs": {}}
+
+
+def save(state: dict) -> None:
+    state_dir.mkdir(parents=True, exist_ok=True)
+    state_file.write_text(json.dumps(state, indent=2))
+
+
+def option_value(arguments: list, flag: str, default: str = "") -> str:
+    if flag in arguments:
+        return arguments[arguments.index(flag) + 1]
+    return default
+
+
+def run_at(arguments: list) -> int:
+    state = load()
+    if "-c" in arguments:
+        job = state["jobs"].get(option_value(arguments, "-c"))
+        if job is None:
+            print("Cannot find jobid", file=sys.stderr)
+            return 1
+        print("#!/bin/sh\n" + job["command"])
+        return 0
+    queue = option_value(arguments, "-q", "a")
+    stamp = option_value(arguments, "-t")
+    command = sys.stdin.read().strip()
+    job_id = state["next_id"]
+    state["next_id"] += 1
+    run_at_unix = int(time.mktime(time.strptime(stamp, "%Y%m%d%H%M")))
+    state["jobs"][str(job_id)] = {"queue": queue, "time": run_at_unix, "command": command,
+                                  "mail": "-M" not in arguments}
+    save(state)
+    print("warning: commands will be executed using /bin/sh", file=sys.stderr)
+    print(f"job {job_id} at {time.strftime('%a %b %d %H:%M:%S %Y', time.localtime(run_at_unix))}", file=sys.stderr)
+    return 0
+
+
+def run_atq(arguments: list) -> int:
+    queue = option_value(arguments, "-q", "")
+    for job_id, job in sorted(load()["jobs"].items(), key=lambda item: int(item[0])):
+        if queue and job["queue"] != queue:
+            continue
+        when = time.strftime("%a %b %d %H:%M:%S %Y", time.localtime(job["time"]))
+        print(f"{job_id}\t{when} {job['queue']} tester")
+    return 0
+
+
+def run_atrm(arguments: list) -> int:
+    state = load()
+    for job_id in arguments:
+        state["jobs"].pop(job_id, None)
+    save(state)
+    return 0
+
+
+program = Path(sys.argv[0]).name
+handlers = {"at": run_at, "atq": run_atq, "atrm": run_atrm}
+sys.exit(handlers[program](sys.argv[1:]))

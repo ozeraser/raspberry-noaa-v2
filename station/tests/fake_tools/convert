@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Test stand-in for ImageMagick `convert`: copies the first existing input file to the last
+argument (the output), so thumbnails and copies appear where the scripts expect them.
+
+Inputs: the convert command line. Example: ./convert in.png -thumbnail 300 out.png
+"""
+import shutil
+import sys
+from pathlib import Path
+
+arguments = sys.argv[1:]
+output = Path(arguments[-1])
+inputs = [Path(argument) for argument in arguments[:-1] if Path(argument).is_file()]
+output.parent.mkdir(parents=True, exist_ok=True)
+if inputs:
+    shutil.copyfile(inputs[0], output)
+else:
+    output.write_bytes(b"fake picture")

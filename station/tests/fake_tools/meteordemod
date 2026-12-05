@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Test stand-in for MeteorDemod.
+
+What it does:
+    meteordemod ... -t TLE_FILE -i INPUT.cadu -o OUTPUT_DIR
+    Checks the input exists and is not empty, then writes a few small "pictures" named the way
+    MeteorDemod names them (with the date-time part receive_meteor.sh strips off):
+        equidistant_321_2026-12-03-11-45-10.jpg, spread_321_2026-12-03-11-45-10.jpg,
+        mercator_221_2026-12-03-11-45-10.jpg
+    Every call is appended to $FAKE_TOOLS_LOG.
+Inputs:
+    FAKE_TOOLS_LOG (optional).
+Example:
+    ./meteordemod -m oqpsk -diff 1 -s 72000 -sat METEOR-M-2-3 -t x.tle -f jpg -i pass.cadu -o /tmp/out
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+arguments = sys.argv[1:]
+log_path = os.environ.get("FAKE_TOOLS_LOG")
+if log_path:
+    with open(log_path, "a") as handle:
+        handle.write(json.dumps({"tool": "meteordemod", "args": arguments}) + "\n")
+
+input_path = Path(arguments[arguments.index("-i") + 1])
+output_dir = Path(arguments[arguments.index("-o") + 1])
+if not input_path.is_file() or input_path.stat().st_size == 0:
+    print(f"fake meteordemod: no input at {input_path}", file=sys.stderr)
+    sys.exit(1)
+output_dir.mkdir(parents=True, exist_ok=True)
+for name in ("equidistant_321", "spread_321", "mercator_221"):
+    (output_dir / f"{name}_2026-12-03-11-45-10.jpg").write_bytes(b"fake jpg " + name.encode())
+print("fake meteordemod: 3 pictures written")

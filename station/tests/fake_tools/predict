@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Test stand-in for `predict -t TLE_FILE -p "SATELLITE" UNIX_TIME`.
+
+What it does:
+    Prints one line per minute of the first planned pass that ends after UNIX_TIME, in the
+    same column layout as the real predict (unix time, day, date, time, elevation, azimuth, ...).
+    The passes come from a JSON file instead of orbit maths:
+        {"METEOR-M2 3": [{"start": 1764930000, "duration": 900, "max_elevation": 54,
+                          "start_azimuth": 10, "azimuth_at_max": 95}, ...]}
+    The satellite must also be in the TLE file, as with the real program. Every call is
+    appended to $FAKE_TOOLS_LOG so tests can check what was asked.
+Inputs:
+    FAKE_PREDICT_SPEC (the JSON file), FAKE_TOOLS_LOG (optional).
+Example:
+    FAKE_PREDICT_SPEC=passes.json ./predict -t meteor-lrpt.tle -p "METEOR-M2 3" 1764920000
+"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+
+def log_call() -> None:
+    log_path = os.environ.get("FAKE_TOOLS_LOG")
+    if log_path:
+        with open(log_path, "a") as handle:
+            handle.write(json.dumps({"tool": "predict", "args": sys.argv[1:], "cwd": os.getcwd()}) + "\n")
+
+
+def tle_has(tle_file: str, satellite: str) -> bool:
+    path = Path(tle_file)
+    if not path.exists():
+        return False
+    return satellite in [line.strip() for line in path.read_text().splitlines()]
+
+
+def print_pass(planned: dict) -> None:
+    start, duration = planned["start"], planned["duration"]
+    middle = start + duration // 2
+    # one line a minute, plus the highest point and the end, so the maximum is exact
+    times = sorted(set(range(start, start + duration, 60)) | {middle, start + duration})
+    for moment in times:
+        distance = abs(moment - middle) / (duration / 2)
+        elevation = max(0, round(planned["max_elevation"] * (1 - distance)))
+        azimuth = planned["azimuth_at_max"] if abs(moment - middle) < 30 else planned["start_azimuth"]
+        stamp = time.strftime("%a %d%b%y %H:%M:%S", time.gmtime(moment))
+        print(f"{moment} {stamp} {elevation:4d} {azimuth:4d}  117   57  281   2425  32458 *")
+
+
+def main() -> int:
+    log_call()
+    arguments = sys.argv[1:]
+    tle_file = arguments[arguments.index("-t") + 1]
+    satellite = arguments[arguments.index("-p") + 1]
+    from_unix = int(arguments[arguments.index("-p") + 2])
+    if not tle_has(tle_file, satellite):
+        return 0
+    spec = json.loads(Path(os.environ["FAKE_PREDICT_SPEC"]).read_text())
+    for planned in sorted(spec.get(satellite, []), key=lambda entry: entry["start"]):
+        if planned["start"] + planned["duration"] >= from_unix:
+            print_pass(planned)
+            return 0
+    return 0
+
+
+sys.exit(main())

@@ -7,3 +7,10 @@
 
 # environment-specific config file
 config/settings.yml
+
+# Python byte-code
+__pycache__/
+*.pyc
+
+# station-specific plugin overrides (see config/plugins.example.yml)
+config/plugins.yml

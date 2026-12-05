@@ -1,0 +1,84 @@
+#!/bin/bash
+#
+# Purpose: acquire step of the meteor-lrpt plugin - record one METEOR-M pass with SatDump
+#          ("satdump live meteor_m2-x_lrpt") into a .cadu file. Same receiver options as the
+#          classic receive_meteor.sh.
+#
+# Inputs (environment, set by the station core - see docs/plugins.md):
+#   WORK_DIR, FILE_BASE, TARGET_NAME, ACQUIRE_SECONDS, STATION_HOME, RESULT_FILE and the settings
+#   SETTING_RECEIVER_TYPE, SETTING_GAIN, SETTING_FREQ_OFFSET, SETTING_BIAS_TEE, SETTING_SDR_DEVICE_ID,
+#   SETTING_USE_DEVICE_STRING, SETTING_INTERLEAVING_80K, SETTING_DECODER
+# Output:
+#   $WORK_DIR/$FILE_BASE.cadu, e.g. METEOR-M2-3-20261203-114302.cadu, listed in $RESULT_FILE.
+#   With the SatDump decoder SatDump also makes the pictures here (in $WORK_DIR/satdump).
+#
+# Example (by hand, normally the core runs it):
+#   python3 -m station run-now meteor-lrpt --target "METEOR-M2 3" --seconds 600
+
+set -u
+. "$STATION_HOME/station/plugin_helpers.sh"
+
+# both satellites send on the same frequency (scripts/common.sh)
+frequency_mhz="137.9000"
+
+# sample rate and SatDump source name for each receiver type (as in receive_meteor.sh)
+case "$SETTING_RECEIVER_TYPE" in
+  rtlsdr)                   samplerate="1.024e6"; receiver="rtlsdr" ;;
+  airspy_mini)              samplerate="3e6";     receiver="airspy" ;;
+  airspy_r2)                samplerate="2.5e6";   receiver="airspy" ;;
+  airspy_hf_plus_discovery) samplerate="192e3";   receiver="airspy" ;;
+  hackrf)                   samplerate="4e6";     receiver="hackrf" ;;
+  sdrplay)                  samplerate="2e6";     receiver="sdrplay" ;;
+  mirisdr)                  samplerate="2e6";     receiver="mirisdr" ;;
+  *)
+    write_result --failure --message "unknown receiver type '$SETTING_RECEIVER_TYPE'"
+    exit 1
+    ;;
+esac
+
+pipeline="meteor_m2-x_lrpt"
+if [ "$SETTING_INTERLEAVING_80K" == "true" ]; then
+  pipeline="meteor_m2-x_lrpt_80k"
+fi
+
+satdump_options=( --source "$receiver" --samplerate "$samplerate" --frequency "${frequency_mhz}e6" )
+
+# RTL-SDR takes --gain and a PPM correction; the others take --general_gain and no correction
+if [ "$receiver" == "rtlsdr" ]; then
+  satdump_options+=( --gain "$SETTING_GAIN" --ppm_correction "$SETTING_FREQ_OFFSET" )
+else
+  satdump_options+=( --general_gain "$SETTING_GAIN" )
+fi
+
+if [ "$SETTING_USE_DEVICE_STRING" == "true" ]; then
+  satdump_options+=( --source_id "$SETTING_SDR_DEVICE_ID" )
+fi
+
+if [ "$SETTING_BIAS_TEE" == "true" ]; then
+  satdump_options+=( --bias )
+fi
+
+# with the SatDump decoder, SatDump makes the pictures itself when the recording ends
+if [ "$SETTING_DECODER" == "satdump" ]; then
+  satdump_options+=( --finish_processing )
+fi
+
+satdump_options+=( --fill_missing --timeout "$ACQUIRE_SECONDS" )
+
+output_dir="$WORK_DIR/satdump"
+mkdir -p "$output_dir"
+plugin_log INFO "Recording $TARGET_NAME for ${ACQUIRE_SECONDS} s at ${frequency_mhz} MHz with SatDump ($receiver)"
+plugin_log DEBUG "satdump live $pipeline $output_dir ${satdump_options[*]}"
+satdump live "$pipeline" "$output_dir" "${satdump_options[@]}"
+satdump_exit=$?
+
+satdump_cadu="$output_dir/$pipeline.cadu"
+recording_path="$WORK_DIR/$FILE_BASE.cadu"
+if [ ! -s "$satdump_cadu" ]; then
+  write_result --failure --message "SatDump wrote no recording (exit code $satdump_exit)"
+  exit 1
+fi
+
+mv "$satdump_cadu" "$recording_path"
+recording_kb=$(( $(stat -c %s "$recording_path") / 1024 ))
+write_result --success --message "Recorded ${recording_kb} kB to $(basename "$recording_path")" --file "$recording_path"

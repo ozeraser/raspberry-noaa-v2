@@ -1,0 +1,172 @@
+# METEOR-M LRPT weather pictures: what the classic receive_meteor.sh does, as a plugin.
+#
+# What it does: records METEOR-M2 3 / M2 4 passes with SatDump to a .cadu file (acquire),
+# then makes the pictures with MeteorDemod (or SatDump), annotates them, makes thumbnails
+# and optional polar plots (process). File names, folders and database rows are the same as
+# receive_meteor.sh's, so existing pictures and the web panel keep working.
+# Inputs: read by the station core; see docs/plugins.md for every field.
+# Example: python3 -m station list-plugins   (shows these settings with their current values)
+#
+# Settings with `station_config` follow the classic METEOR settings in settings.yml (through
+# ~/.noaa-v2.conf) unless config/plugins.yml overrides them. The classic system had separate
+# M2 3 and M2 4 values for gain, elevation limits and receiver options; the plugin uses one value
+# for both, taken from the M2 3 settings (they are the same by default).
+name: meteor-lrpt
+description: METEOR-M LRPT weather pictures (SatDump recording, MeteorDemod pictures)
+enabled_by_default: true
+
+targets:
+  - type: satellite_pass
+    tle_source: weather
+    satellites: ["METEOR-M2 3"]
+    enabled_setting: schedule_m2_3
+  - type: satellite_pass
+    tle_source: weather
+    satellites: ["METEOR-M2 4"]
+    enabled_setting: schedule_m2_4
+
+devices: [sdr]
+# The low-memory MeteorDemod needs about 100 MB; SatDump's live recording a few tens of MB.
+memory_mb: 150
+priority: 50
+# MeteorDemod on a Pi Zero 2 W takes a few minutes per pass.
+process_minutes: 10
+# Record into the RAM disk when there is room, as receive_meteor.sh does.
+work_dir: ram
+ram_min_free_mb: 10
+
+raw_data:
+  folder: meteor
+  patterns: ["*.cadu", "*.s", "*.wav", "*.gcp", "*.dat", "*.bmp"]
+
+settings:
+  schedule_m2_3:
+    type: bool
+    default: true
+    description: Record METEOR-M2 3 passes.
+    station_config: METEOR_M2_3_SCHEDULE
+  schedule_m2_4:
+    type: bool
+    default: true
+    description: Record METEOR-M2 4 passes.
+    station_config: METEOR_M2_4_SCHEDULE
+  min_elevation:
+    type: int
+    default: 30
+    min: 0
+    max: 90
+    description: Only schedule passes whose highest point is at least this many degrees.
+    station_config: METEOR_M2_3_SAT_MIN_ELEV
+  schedule_sun_min_elevation:
+    type: int
+    default: -6
+    min: -90
+    max: 90
+    description: Only schedule passes that start with the sun at least this high (degrees).
+    station_config: METEOR_M2_3_SCHEDULE_SUN_MIN_ELEV
+  sun_min_elevation:
+    type: int
+    default: 6
+    min: -90
+    max: 90
+    description: A pass counts as daylight when the sun is higher than this (degrees).
+    station_config: METEOR_M2_3_SUN_MIN_ELEV
+  receiver_type:
+    type: choice
+    default: rtlsdr
+    choices: [rtlsdr, airspy_mini, airspy_r2, airspy_hf_plus_discovery, hackrf, sdrplay, mirisdr]
+    description: The receiver SatDump records with.
+    station_config: RECEIVER_TYPE
+  gain:
+    type: float
+    default: 29.7
+    min: 0
+    max: 60
+    description: Receiver gain in dB (0 = automatic).
+    station_config: METEOR_M2_3_GAIN
+  freq_offset:
+    type: int
+    default: 0
+    min: -200
+    max: 200
+    description: Receiver frequency correction in PPM (RTL-SDR only).
+    station_config: METEOR_M2_3_FREQ_OFFSET
+  bias_tee:
+    type: bool
+    default: false
+    description: Power an antenna amplifier through the coax (bias tee).
+    station_config: METEOR_M2_3_ENABLE_BIAS_TEE
+  sdr_device_id:
+    type: text
+    default: "0"
+    description: Receiver to use when use_device_string is on (serial number or index).
+    station_config: METEOR_M2_3_SDR_DEVICE_ID
+  use_device_string:
+    type: bool
+    default: false
+    description: Pick the receiver by sdr_device_id (only with several receivers of one type).
+    station_config: USE_DEVICE_STRING
+  interleaving_80k:
+    type: bool
+    default: false
+    description: The satellite is sending in 80k interleaving mode.
+    station_config: METEOR_M2_3_80K_INTERLEAVING
+  decoder:
+    type: choice
+    default: meteordemod
+    choices: [meteordemod, satdump]
+    description: Program that makes the pictures.
+    station_config: METEOR_DECODER
+  flip_northbound:
+    type: bool
+    default: true
+    description: Turn pictures of northbound passes upside down (SatDump decoder).
+    station_config: FLIP_METEOR_IMG
+  image_quality:
+    type: int
+    default: 90
+    min: 1
+    max: 100
+    description: JPEG quality of the annotated pictures.
+    station_config: METEOR_IMAGE_QUALITY
+  polar_az_el_graph:
+    type: bool
+    default: false
+    description: Also draw a polar plot of azimuth and elevation for the pass.
+    station_config: PRODUCE_POLAR_AZ_EL
+  polar_direction_graph:
+    type: bool
+    default: true
+    description: Also draw a polar plot of the pass direction.
+    station_config: PRODUCE_POLAR_DIRECTION
+  contribute_to_community_composites:
+    type: bool
+    default: false
+    description: Upload the recording for the community composites.
+    station_config: CONTRIBUTE_TO_COMMUNITY_COMPOSITES
+  community_composites_url:
+    type: text
+    default: "https://voxgalactica.com/upload"
+    description: Where community-composite uploads go.
+    station_config: CONTRIBUTE_TO_COMMUNITY_COMPOSITES_URL
+  delete_raw_data:
+    type: bool
+    default: false
+    description: Do not keep the .cadu recording on the SD card.
+    station_config: DELETE_METEOR_AUDIO
+  raw_keep_days:
+    type: int
+    default: 14
+    min: 0
+    description: Delete kept recordings older than this many days (0 = no age limit).
+    station_config: METEOR_RECORDINGS_KEEP_DAYS
+  raw_max_mb:
+    type: int
+    default: 500
+    min: 0
+    description: Keep at most this many MB of recordings, oldest removed first (0 = no limit).
+    station_config: METEOR_RECORDINGS_MAX_MB
+  push_results:
+    type: bool
+    default: true
+    description: Send the pictures to the push services switched on in settings.yml.

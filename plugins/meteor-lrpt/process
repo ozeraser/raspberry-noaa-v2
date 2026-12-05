@@ -1,0 +1,229 @@
+#!/bin/bash
+#
+# Purpose: process step of the meteor-lrpt plugin - make the pictures of one METEOR-M pass,
+#          the same way the classic receive_meteor.sh does:
+#            * MeteorDemod (default) or SatDump makes the pictures from the .cadu recording,
+#            * each picture is annotated (meteor_normalize_annotate.sh) and gets a thumbnail,
+#            * a "website thumbnail" is picked, optional polar plots are drawn,
+#            * optionally the recording is uploaded for the community composites.
+#          Output names are unchanged: /srv/images/<FILE_BASE>-<picture>.jpg and
+#          /srv/images/thumb/<FILE_BASE>-<picture>.jpg, e.g. METEOR-M2-3-20261203-114302-equidistant_321.jpg.
+#          The station core then files the decoded_passes row and sends push notifications.
+#
+# Inputs (environment, set by the station core - see docs/plugins.md):
+#   RAW_FILES (first line: the .cadu), FILE_BASE, TARGET_NAME, TLE_FILE, JOB_ID, WORK_DIR, OUTPUT_DIR,
+#   THUMB_DIR, PASS_START_UNIX, PASS_END_UNIX, MAX_ELEVATION, DIRECTION, PASS_SIDE, STATION_HOME,
+#   STATION_LATITUDE, STATION_LONGITUDE, RESULT_FILE and SETTING_* (see plugin.yaml)
+# Output:
+#   pictures in OUTPUT_DIR/THUMB_DIR; $RESULT_FILE lists them with the decoded_passes values.
+#
+# Example (by hand, re-processing a kept recording is easiest through a job):
+#   python3 -m station run <job id>      # see `python3 -m station jobs`
+
+set -u
+. "$STATION_HOME/station/plugin_helpers.sh"
+
+image_processors="$STATION_HOME/scripts/image_processors"
+image_file_base="$OUTPUT_DIR/$FILE_BASE"
+image_thumb_base="$THUMB_DIR/$FILE_BASE"
+recording_path="$(first_raw_file)"
+pictures=()
+
+# --- values the annotation script (meteor_normalize_annotate.sh) reads from the environment ---
+export_annotation_values() {
+  export SAT_NAME="$TARGET_NAME"
+  export SAT_MAX_ELEVATION="$MAX_ELEVATION"
+  export PASS_DIRECTION="$DIRECTION"
+  export PASS_SIDE="$PASS_SIDE"
+  export GAIN="$SETTING_GAIN"
+  export START_DATE
+  START_DATE="$(date -d "@$PASS_START_UNIX" '+%d-%m-%Y %H:%M')"
+  export ENHANCEMENT=""
+  # sun elevation 90 s into the pass, as receive_meteor.sh works it out
+  export SUN_ELEV
+  SUN_ELEV="$(python3 "$STATION_HOME/scripts/tools/sun.py" "$(( PASS_START_UNIX + 90 ))" 2>/dev/null)"
+  case "$SUN_ELEV" in
+    ''|*[!0-9-]*) SUN_ELEV=0 ;;
+  esac
+}
+
+# --- annotate one picture, make its thumbnail, remember it for the result ---
+annotate_picture() {
+  local source_picture="$1"
+  local picture_name="$2"            # e.g. equidistant_321 (no extension)
+  local final_picture="${image_file_base}-${picture_name}.jpg"
+  "$image_processors/meteor_normalize_annotate.sh" "$source_picture" "$final_picture" "$SETTING_IMAGE_QUALITY"
+  "$image_processors/thumbnail.sh" 300 "$final_picture" "${image_thumb_base}-${picture_name}.jpg"
+  rm -f "$source_picture"
+  if [ -s "$final_picture" ]; then
+    pictures+=( "$final_picture" )
+  fi
+}
+
+# --- MeteorDemod: demodulate, make the projected pictures as JPG ---
+make_pictures_with_meteordemod() {
+  local satellite_settings_name="METEOR-M-2-3"
+  if [ "$TARGET_NAME" == "METEOR-M2 4" ]; then
+    satellite_settings_name="METEOR-M-2-4"
+  fi
+  # per-job folder next to the classic $NOAA_HOME/tmp/meteor, so two jobs never mix pictures
+  local meteordemod_dir="$STATION_HOME/tmp/meteor/$JOB_ID"
+  mkdir -p "$meteordemod_dir"
+
+  local symbol_options=( -s 72000 )
+  if [ "$SETTING_INTERLEAVING_80K" == "true" ]; then
+    symbol_options=( -int 1 -s 80000 )
+  fi
+  plugin_log INFO "Running MeteorDemod on $(basename "$recording_path")"
+  meteordemod -m oqpsk -diff 1 "${symbol_options[@]}" -sat "$satellite_settings_name" -t "$TLE_FILE" \
+    -f jpg -i "$recording_path" -o "$meteordemod_dir"
+  sleep 2   # as receive_meteor.sh: let MeteorDemod close its files
+
+  local picture
+  for picture in "$meteordemod_dir"/*.jpg; do
+    [ -e "$picture" ] || continue
+    # MeteorDemod adds the date and time to each name (spread_321_2026-12-03-11-45-10.jpg); drop it
+    local picture_name
+    picture_name="$(basename "$picture" .jpg | sed -E 's/_([0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+)//')"
+    annotate_picture "$picture" "$picture_name"
+  done
+  rm -rf "$meteordemod_dir"
+}
+
+# --- SatDump: the acquire step already made the pictures (--finish_processing) ---
+make_pictures_with_satdump() {
+  local products_dir="$WORK_DIR/satdump/MSU-MR (Filled)"
+  if [ ! -d "$products_dir" ]; then
+    plugin_log WARN "SatDump made no pictures ($products_dir is missing)"
+    return
+  fi
+  # keep only the corrected and projected pictures
+  find "$products_dir" -type f ! -name "*projected*" ! -name "*corrected*" -delete
+
+  # SatDump makes projected composites of channels that are not sent; drop those
+  local projected corrected
+  for projected in "$products_dir"/rgb_msu_mr_rgb_*_projected.png; do
+    [ -e "$projected" ] || continue
+    corrected="${projected/rgb_msu_mr_rgb_/msu_mr_rgb_}"
+    corrected="${corrected/_projected.png/_corrected.png}"
+    if [ ! -e "$corrected" ]; then
+      rm -f "$projected"
+    fi
+  done
+
+  local map_picture
+  for map_picture in "$products_dir"/*map.png; do
+    [ -e "$map_picture" ] || continue
+    mv "$map_picture" "${map_picture/_map.png/.png}"
+  done
+
+  local flip_options=()
+  if [ "$DIRECTION" == "Northbound" ] && [ "$SETTING_FLIP_NORTHBOUND" == "true" ]; then
+    flip_options=( -rotate 180 )
+  fi
+  local corrected_picture
+  for corrected_picture in "$products_dir"/*_corrected.png; do
+    [ -e "$corrected_picture" ] || continue
+    convert "$corrected_picture" "${flip_options[@]}" "$corrected_picture"
+  done
+
+  local product picture_name
+  for product in "$products_dir"/*.png; do
+    [ -e "$product" ] || continue
+    picture_name="$(basename "$product" .png)"
+    picture_name="${picture_name#msu_mr_rgb_}"
+    picture_name="${picture_name#rgb_msu_mr_rgb_}"
+    picture_name="${picture_name#rgb_msu_mr_}"
+    picture_name="${picture_name#msu_mr_}"
+    annotate_picture "$product" "$picture_name"
+  done
+}
+
+# --- the thumbnail the Captures list shows: the first of these that exists ---
+pick_website_thumbnail() {
+  local suffixes=( -MSA_corrected.jpg -MSA_projected.jpg -MCIR_corrected.jpg -MCIR_projected.jpg
+                   -321_corrected.jpg -321_projected.jpg -equidistant_321.jpg -mercator_321.jpg
+                   -spread_321.jpg -spread_123.jpg -221_corrected.jpg -221_projected.jpg
+                   -equidistant_221.jpg -spread_221.jpg -equidistant_654.jpg -mercator_654.jpg
+                   -spread_654.jpg -Thermal_Channel_corrected.jpg -equidistant_67.jpg -equidistant_68.jpg
+                   -mercator_67.jpg -mercator_68.jpg -spread_67.jpg -spread_68.jpg )
+  local suffix
+  for suffix in "${suffixes[@]}"; do
+    if [ -f "${image_thumb_base}${suffix}" ]; then
+      cp "${image_thumb_base}${suffix}" "${image_thumb_base}-website-thumbnail.jpg"
+      return
+    fi
+  done
+}
+
+# --- optional polar plots; prints 1 when the plot was made, 0 otherwise ---
+draw_polar_plot() {
+  local kind="$1"            # azel or direction
+  local output_file="$2"
+  local min_elevation="${SETTING_MIN_ELEVATION:-0}"
+  python3 "$image_processors/polar_plot.py" "$TARGET_NAME" "$TLE_FILE" "$PASS_START_UNIX" "$PASS_END_UNIX" \
+    "$STATION_LATITUDE" "$STATION_LONGITUDE" "$min_elevation" "$DIRECTION" "$output_file" "$kind" >&2
+  if [ -s "$output_file" ]; then
+    "$image_processors/thumbnail.sh" 300 "$output_file" "$THUMB_DIR/$(basename "$output_file")" >&2
+    echo 1
+  else
+    echo 0
+  fi
+}
+
+# ---------------------------------------------------------------------------------------------
+if [ ! -s "$recording_path" ]; then
+  write_result --failure --message "no recording to process (RAW_FILES is empty or the file is missing)"
+  exit 1
+fi
+
+mkdir -p "$OUTPUT_DIR" "$THUMB_DIR"
+export_annotation_values
+
+if [ "$SETTING_DECODER" == "satdump" ]; then
+  make_pictures_with_satdump
+else
+  make_pictures_with_meteordemod
+fi
+
+if [ "${#pictures[@]}" -eq 0 ]; then
+  write_result --failure --message "no pictures were made"
+  exit 1
+fi
+
+pick_website_thumbnail
+
+has_polar_az_el=0
+if [ "$SETTING_POLAR_AZ_EL_GRAPH" == "true" ]; then
+  has_polar_az_el=$(draw_polar_plot azel "${image_file_base}-polar-azel.jpg")
+fi
+has_polar_direction=0
+if [ "$SETTING_POLAR_DIRECTION_GRAPH" == "true" ]; then
+  has_polar_direction=$(draw_polar_plot direction "${image_file_base}-polar-direction.png")
+fi
+
+if [ "$SETTING_CONTRIBUTE_TO_COMMUNITY_COMPOSITES" == "true" ]; then
+  plugin_log INFO "Uploading the recording for the community composites"
+  curl -F "file=@${recording_path}" "${SETTING_COMMUNITY_COMPOSITES_URL}/meteor"
+fi
+
+daylight_pass=0
+if [ "$SUN_ELEV" -gt "$SETTING_SUN_MIN_ELEVATION" ]; then
+  daylight_pass=1
+fi
+
+gain_text="$SETTING_GAIN"
+if [ "$(echo "$SETTING_GAIN" | awk '{ print ($1 == 0) }')" == "1" ]; then
+  gain_text="Automatic"
+fi
+pass_start_text="$(date -d "@$PASS_START_UNIX" '+%d-%m-%Y %H:%M %Z')"
+push_annotation="$TARGET_NAME $pass_start_text Max Elev: ${MAX_ELEVATION}° $PASS_SIDE Sun Elevation: ${SUN_ELEV}° Gain: $gain_text | $DIRECTION"
+
+result_arguments=( --success --message "${#pictures[@]} picture(s) made" --push-annotation "$push_annotation"
+                   --db daylight_pass="$daylight_pass" --db sat_type=0 --db has_spectrogram=0
+                   --db has_polar_az_el="$has_polar_az_el" --db has_polar_direction="$has_polar_direction"
+                   --db gain="$SETTING_GAIN" )
+for picture in "${pictures[@]}"; do
+  result_arguments+=( --file "$picture" )
+done
+write_result "${result_arguments[@]}"

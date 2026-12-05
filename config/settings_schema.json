@@ -13,6 +13,10 @@
       "type": "string",
       "enum": [ "rtlsdr", "airspy_mini", "airspy_r2", "airspy_hf_plus_discovery", "hackrf", "sdrplay", "mirisdr" ]
     },
+    "scheduler_engine": {
+      "type": "string",
+      "enum": ["classic", "plugins"]
+    },
     "meteor_decoder": {
       "type": "string",
       "enum": [ "satdump", "meteordemod" ]

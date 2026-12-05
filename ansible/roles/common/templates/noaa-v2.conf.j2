@@ -4,6 +4,7 @@ NOAA_HOME={{ noaa_home }}
 DB_FILE={{ db_file }}
 WEB_HOME={{ web_home }}
 IMAGE_OUTPUT={{ images_output }}
+AUDIO_OUTPUT={{ audio_output }}
 METEOR_AUDIO_OUTPUT={{ audio_output }}/meteor
 RAMFS_AUDIO={{ ramfs_path }}
 NOAA_LOG={{ log_file }}
@@ -20,6 +21,7 @@ TEST_ENABLE_BIAS_TEE="{% if test_enable_bias_tee|lower == 'true' %}-T{% endif %}
 TEST_FREQ_OFFSET={{ test_freq_offset }}
 
 # Pass Scheduling
+SCHEDULER_ENGINE={{ scheduler_engine | default('classic') }}
 DAYS_TO_SCHEDULE_PASSES={{ days_to_schedule_passes }}
 SELECT_BEST_OVERLAPPING_PASSES={{ select_best_overlapping_passes|lower }}
 SELECT_METEOR_PASS_OVER_NOAA={{ select_meteor_pass_over_noaa|lower }}

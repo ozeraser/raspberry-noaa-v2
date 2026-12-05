@@ -106,6 +106,20 @@ else
   log "Not updating local copies of TLE files from source" "INFO"
 fi
 
+# With scheduler_engine: plugins the plugin core plans and queues everything from here on
+# (see docs/plugins.md). The TLE download above is shared by both engines. The core only ever
+# removes the at jobs (queue "p") and predict_passes rows it created itself, so '-x' has no
+# meaning for it and none of the classic wiping below runs.
+if [ "${SCHEDULER_ENGINE:-classic}" == "plugins" ]; then
+  if [ "${wipe_existing}" == "1" ]; then
+    log "'-x' is ignored with scheduler_engine: plugins - the plugin scheduler always re-plans its own jobs" "INFO"
+  fi
+  log "scheduler_engine is 'plugins' - handing over to the plugin scheduler (python3 -m station schedule)" "INFO"
+  cd "$NOAA_HOME" || exit 1
+  python3 -m station schedule
+  exit $?
+fi
+
 # section to remove all existing scheduled jobs/captures and clear
 # all future database captures, making room for a brand new schedule
 atq_date=""

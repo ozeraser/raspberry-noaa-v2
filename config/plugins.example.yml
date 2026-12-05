@@ -1,0 +1,33 @@
+# Example config/plugins.yml for the plugin scheduler (scheduler_engine: plugins).
+#
+# What it does: switches plugins on or off and overrides their settings. Copy it to
+# config/plugins.yml and edit; a missing file means every plugin uses its defaults.
+# Inputs: read by the station core (station/config.py) every time it schedules or runs a job.
+# Example: cp config/plugins.example.yml config/plugins.yml && python3 -m station validate
+#
+# See docs/plugins.md for every field. `python3 -m station list-plugins` shows each plugin's
+# settings with their current values.
+
+# Rough memory the jobs running at the same time may use together (a Pi Zero 2 W has 512 MB).
+memory_budget_mb: 300
+
+# Seconds kept free between two jobs that need the same device.
+job_gap_seconds: 120
+
+# Where the plan comes from: local (predict on this station) or external (a JSON plan file,
+# later Home Assistant's capture plan).
+plan_source: local
+external_plan_file: ''
+
+plugins:
+  meteor-lrpt:
+    enabled: true
+    settings: {}
+    # Settings not given here follow the classic METEOR settings in settings.yml, e.g.
+    #   gain: 29.7
+    #   min_elevation: 30
+  iss:
+    enabled: false
+    settings: {}
+    #   min_elevation: 20
+    #   gain: 45.0

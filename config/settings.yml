@@ -23,6 +23,13 @@ receiver_type: 'rtlsdr'
 
 meteor_decoder: 'meteordemod'
 
+# which scheduler plans and runs the captures
+#   classic - scripts/schedule.sh + receive_meteor.sh, as always (the default)
+#   plugins - schedule.sh downloads the TLEs and then hands over to the plugin core
+#             (python3 -m station schedule), which runs the plugins in plugins/ - see docs/plugins.md
+#             for how to switch and how to switch back
+scheduler_engine: 'classic'
+
 # test settings when running test scripts
 #   test_gain - gain to use for scanner test scripts
 #   test_sdr_device_id - device ID of the SDR device to be used for scanner test scripts

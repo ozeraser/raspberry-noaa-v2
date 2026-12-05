@@ -116,6 +116,8 @@
     "delete_noaa_audio":                             { "type": "boolean" },
     "delete_meteor_audio":                           { "type": "boolean" },
     "delete_files_older_than_days":                  { "type": "number" },
+    "meteor_recordings_keep_days":                   { "type": "number", "minimum": 0 },
+    "meteor_recordings_max_mb":                      { "type": "number", "minimum": 0 },
     "flip_meteor_image":                             { "type": "boolean" },
     "produce_spectrogram":                           { "type": "boolean" },
     "noaa_crop_telemetry":                           { "type": "boolean" },

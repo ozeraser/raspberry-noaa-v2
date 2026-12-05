@@ -82,6 +82,8 @@ METEOR_M2_MEMORY_THRESHOLD={{ meteor_m2_memory_threshold }}
 DELETE_NOAA_AUDIO={{ delete_noaa_audio|lower }}
 DELETE_METEOR_AUDIO={{ delete_meteor_audio|lower }}
 DELETE_FILES_OLDER_THAN_DAYS={{ delete_files_older_than_days }}
+METEOR_RECORDINGS_KEEP_DAYS={{ meteor_recordings_keep_days | default(delete_files_older_than_days) }}
+METEOR_RECORDINGS_MAX_MB={{ meteor_recordings_max_mb | default(0) }}
 
 # Logging and Debugging
 LOG_LEVEL={{ log_level }}

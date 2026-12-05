@@ -121,6 +121,14 @@ delete_noaa_audio: false
 delete_meteor_audio: false
 delete_files_older_than_days: 3
 
+# kept METEOR recordings (.cadu, about 3 MB per pass) are saved to the SD card as soon as the pass ends
+# so a pass can be processed again later. Both limits apply; 0 turns a limit off.
+#   meteor_recordings_keep_days - delete recordings older than this many days
+#                                 (if left out, delete_files_older_than_days is used)
+#   meteor_recordings_max_mb    - when recordings add up to more than this, delete the oldest first
+meteor_recordings_keep_days: 14
+meteor_recordings_max_mb: 500
+
 # processing settings
 #   flip_meteor_image - whether the meteor image should be flipped
 #   produce_spectrogram - whether to produce a spectrogram image of the audio recording

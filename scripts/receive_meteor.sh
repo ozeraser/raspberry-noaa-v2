@@ -175,6 +175,17 @@ log "$SATDUMP live meteor_m2-x_lrpt${mode} $audio_temporary_storage_directory --
 $SATDUMP live meteor_m2-x_lrpt${mode} "$audio_temporary_storage_directory" --source $receiver --samplerate $samplerate $ppm_correction ${FREQ_OFFSET} --frequency "${METEOR_FREQUENCY}e6" $sdr_id_option $SDR_DEVICE_ID $gain_option $GAIN $bias_tee_option $finish_processing --fill_missing --timeout $CAPTURE_TIME >> $NOAA_LOG 2>&1
 mv "$audio_temporary_storage_directory/meteor_m2-x_lrpt${mode}.cadu" "${RAMFS_AUDIO_BASE}.cadu"
 
+# Remove kept recordings that are older than METEOR_RECORDINGS_KEEP_DAYS, then the oldest ones while
+# they add up to more than METEOR_RECORDINGS_MAX_MB (0 turns either limit off). Without the newer
+# settings this keeps the old behaviour: delete after DELETE_FILES_OLDER_THAN_DAYS, no size limit.
+prune_recordings() {
+  local keep_days="${METEOR_RECORDINGS_KEEP_DAYS:-$DELETE_FILES_OLDER_THAN_DAYS}"
+  local max_mb="${METEOR_RECORDINGS_MAX_MB:-0}"
+  local result
+  result=$("$SCRIPTS_DIR/tools/prune_meteor_recordings.sh" "$(dirname "${AUDIO_FILE_BASE}")" "$keep_days" "$max_mb" 2>&1)
+  [ -n "$result" ] && log "$result" "INFO"
+}
+
 # Keep the recording on the SD card as soon as the pass is over (it is small: about 3 MB), so a
 # restart or a failed decode later on never loses it and the pass can be processed again. The copy
 # in RAM is still the one that gets decoded.
@@ -185,6 +196,7 @@ if [ "$DELETE_METEOR_AUDIO" != true ] && [ "$in_mem" == "true" ] && [ -s "${RAMF
   else
     log "Could not save the recording to ${AUDIO_FILE_BASE}.cadu" "WARN"
   fi
+  prune_recordings
 fi
 
 log "Removing old bmp, gcp, and dat files" "INFO"
@@ -236,8 +248,7 @@ if [[ "$METEOR_DECODER" == "meteordemod" ]]; then
     if [ "$in_mem" == "true" ]; then
       log "Moving audio files out to the SD card" "INFO"
       mv "${RAMFS_AUDIO_BASE}.cadu" "${AUDIO_FILE_BASE}.cadu" >> $NOAA_LOG 2>&1
-      log "Deleting Meteor audio files older than $DELETE_FILES_OLDER_THAN_DAYS days" "INFO"
-      find /srv/audio/meteor -type f \( -name "*.wav" -o -name "*.s" -o -name "*.cadu" -o -name "*.gcp" -o -name "*.dat" -o -name "*.bmp" \) -mtime +${DELETE_FILES_OLDER_THAN_DAYS} -delete >> $NOAA_LOG 2>&1
+      prune_recordings
     fi
   fi
 elif [[ "$METEOR_DECODER" == "satdump" ]]; then
@@ -303,8 +314,7 @@ elif [[ "$METEOR_DECODER" == "satdump" ]]; then
     if [ "$in_mem" == "true" ]; then
       log "Moving CADU files out to the SD card" "INFO"
       mv "${RAMFS_AUDIO_BASE}.cadu" "${AUDIO_FILE_BASE}.cadu" >> $NOAA_LOG 2>&1
-      log "Deleting Meteor audio files older than $DELETE_FILES_OLDER_THAN_DAYS days" "INFO"
-      find /srv/audio/meteor -type f \( -name "*.wav" -o -name "*.s" -o -name "*.cadu" -o -name "*.gcp" -o -name "*.dat" -o -name "*.bmp" \) -mtime +${DELETE_FILES_OLDER_THAN_DAYS} -delete >> $NOAA_LOG 2>&1
+      prune_recordings
     fi
   fi
 else

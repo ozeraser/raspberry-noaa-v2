@@ -1,15 +1,22 @@
 ![Raspberry NOAA](assets/header_1600_v2.png)
 
-## About this fork
+## About this fork: a Raspberry Pi Zero 2 W build
 
-This is a fork of [jekhokie/raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2) with fixes from running it
-unattended on a **Raspberry Pi Zero 2 W** (512 MB) receiving METEOR-M passes over WiFi. Everything else is the original project.
+This is a fork of [jekhokie/raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2) tuned to run on a
+**Raspberry Pi Zero 2 W** (512 MB RAM, WiFi only) instead of a Pi 4 or Pi 5. With the price of the bigger boards and of RAM,
+a Zero 2 W is a far cheaper weather-satellite station, but the original software expects much more memory than it has.
+The changes come from running it unattended for METEOR-M passes over WiFi. Everything else is the original project.
+
+**Pair it with the low-memory decoder: [ozeraser/MeteorDemod](https://github.com/ozeraser/MeteorDemod).** It builds the
+pictures a band of rows at a time instead of all at once, so a pass that needed about 477 MB now needs about 100 MB and
+finishes several times faster. See its README for the measurements.
 
 | Change | Why |
 |---|---|
 | A failed TLE download keeps the previous TLE files | `wget -O` empties its output file even when the download fails, so a Pi that was offline at the TLE refresh lost its TLEs and MeteorDemod made no projected pictures for the next pass ("TLE data not found in TLE file"). |
 | METEOR recordings are copied to the SD card as soon as the pass ends | With `delete_meteor_audio: false` the recording (about 3 MB) was only moved out of RAM at the end of processing, so a restart during decoding lost it. Now a failed pass can always be processed again. |
-| MeteorDemod settings for 512 MB boards | The extra composites are off and the coarse projection map is on. With everything on, MeteorDemod needed close to 480 MB and the Zero 2 W ran out of memory. `CoarseProjectionMap` needs the low-memory build from [ozeraser/MeteorDemod](https://github.com/ozeraser/MeteorDemod). |
+| Limits for kept recordings: `meteor_recordings_keep_days` and `meteor_recordings_max_mb` | Keep recordings for a number of days and/or up to a total size (oldest removed first); 0 turns a limit off. Without them the old `delete_files_older_than_days` applies. |
+| MeteorDemod settings for 512 MB boards | The extra composites are off and the coarse projection map is on. With everything on, MeteorDemod needed close to 480 MB and the Zero 2 W ran out of memory. `CoarseProjectionMap` needs the low-memory build above; other builds ignore it. |
 | Web panel shows ISS recorder output | Waterfall and channel pictures and decoded packet text written next to a capture are shown on its page (packet text is always HTML-escaped). |
 | Helper scripts are executable | They are run directly by cron, `at` and the install scripts. |
 

@@ -1,0 +1,91 @@
+#!/bin/bash
+#
+# Purpose: process step of the iss plugin - turn the raw recording into what the web panel shows:
+#            <label>-145800.wav / -145825.wav   FM audio of both downlinks      (kept in RAW_DATA_DIR)
+#            <label>-145800.png / -145825.png   spectrogram of each audio file  (RAW_DATA_DIR + OUTPUT_DIR)
+#            <label>-waterfall.png              radio spectrum against time     (RAW_DATA_DIR + OUTPUT_DIR)
+#            <label>-packets.txt                decoded APRS packets            (RAW_DATA_DIR + OUTPUT_DIR)
+#            thumb/<label>-*.png, thumb/<label>-website-thumbnail.jpg
+#          <label> is ISS-<local date-time of the pass start>-elev<max elevation>, e.g.
+#          ISS-20261203-114302-elev41 - the names the stand-alone ISS recorder used.
+#          The raw recording is deleted as soon as it has been processed (it is large).
+#
+# Inputs (environment, set by the station core - see docs/plugins.md):
+#   RAW_FILES (first line: the .cs8), WORK_DIR, PASS_START_UNIX, MAX_ELEVATION, RAW_DATA_DIR,
+#   OUTPUT_DIR, THUMB_DIR, PLUGIN_DIR, STATION_HOME, RESULT_FILE, SETTING_GAIN
+#   ISS_DEMOD_SCRIPT (optional): another demodulator with the same command line (the tests use it)
+# Output:
+#   the files above; $RESULT_FILE lists the pictures, names the capture (file_base) and gives
+#   the decoded_passes values the stand-alone recorder used.
+#
+# Example (by hand):
+#   python3 -m station run-now iss --seconds 60
+
+set -u
+. "$STATION_HOME/station/plugin_helpers.sh"
+
+recording_path="$(first_raw_file)"
+label="ISS-$(date -d "@$PASS_START_UNIX" +%Y%m%d-%H%M%S)-elev${MAX_ELEVATION}"
+work_prefix="$WORK_DIR/$label"
+kept_prefix="$RAW_DATA_DIR/$label"
+demod_script="${ISS_DEMOD_SCRIPT:-$PLUGIN_DIR/iss_iq_demod.py}"
+
+if [ ! -s "$recording_path" ]; then
+  write_result --failure --message "no recording to process"
+  exit 1
+fi
+
+recording_start_unix="$(cat "$WORK_DIR/recording_start_unix" 2>/dev/null || echo "$PASS_START_UNIX")"
+plugin_log INFO "Demodulating $label"
+python3 "$demod_script" "$recording_path" "$work_prefix" --start "$recording_start_unix" --title "$label"
+demod_exit=$?
+# free the space at once: about 0.5 MB for every second recorded
+rm -f "$recording_path"
+
+mkdir -p "$RAW_DATA_DIR" "$OUTPUT_DIR" "$THUMB_DIR"
+
+# audio files: keep them, draw a spectrogram of each
+for channel in 145800 145825; do
+  if [ ! -s "$work_prefix-$channel.wav" ]; then
+    continue
+  fi
+  mv "$work_prefix-$channel.wav" "$kept_prefix-$channel.wav"
+  channel_mhz="${channel:0:3}.${channel:3}"
+  sox "$kept_prefix-$channel.wav" -n rate 12k spectrogram -x 1200 -y 257 -z 70 -t "$label  $channel_mhz MHz FM audio" -o "$kept_prefix-$channel.png" 2>/dev/null
+done
+
+for part in waterfall.png packets.txt; do
+  if [ -s "$work_prefix-$part" ]; then
+    mv "$work_prefix-$part" "$kept_prefix-$part"
+  fi
+done
+
+summary="$(head -n 1 "$kept_prefix-packets.txt" 2>/dev/null)"
+if [ ! -s "$kept_prefix-waterfall.png" ]; then
+  write_result --failure --message "processing failed (no waterfall; demodulator exit code $demod_exit) ${summary}"
+  exit 1
+fi
+
+# copy what the web panel shows into the pictures folder
+pictures=()
+for part in waterfall.png 145800.png 145825.png; do
+  if [ ! -s "$kept_prefix-$part" ]; then
+    continue
+  fi
+  cp "$kept_prefix-$part" "$OUTPUT_DIR/$label-$part"
+  convert "$kept_prefix-$part" -thumbnail 300 "$THUMB_DIR/$label-$part" 2>/dev/null
+  pictures+=( "$OUTPUT_DIR/$label-$part" )
+done
+if [ -s "$kept_prefix-packets.txt" ]; then
+  cp "$kept_prefix-packets.txt" "$OUTPUT_DIR/$label-packets.txt"
+fi
+convert "$kept_prefix-waterfall.png" -thumbnail 300 "$THUMB_DIR/$label-website-thumbnail.jpg" 2>/dev/null
+
+result_arguments=( --success --message "${summary:-processed}" --file-base "$label"
+                   --push-annotation "ISS pass $label: ${summary:-no packet summary}"
+                   --db daylight_pass=1 --db is_noaa=0 --db sat_type=0 --db img_count="${#pictures[@]}"
+                   --db has_spectrogram=0 --db gain="$SETTING_GAIN" )
+for picture in "${pictures[@]}"; do
+  result_arguments+=( --file "$picture" )
+done
+write_result "${result_arguments[@]}"

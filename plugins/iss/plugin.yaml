@@ -1,0 +1,79 @@
+# ISS 2 m recordings: crew voice / SSTV pictures (145.800 MHz) and APRS packet radio (145.825 MHz).
+#
+# What it does: during an ISS pass SatDump records a 250 kHz slice of raw radio centred between
+# the two downlinks (acquire); iss_iq_demod.py turns it into FM audio for each frequency, a
+# waterfall picture and the decoded packet text, sox draws a spectrogram of each audio file
+# (process). Output names are those of the former stand-alone ISS recorder
+# (ISS-<local date-time>-elev<max elevation>-waterfall.png, -145800.png, -145825.png,
+# -packets.txt), so the web panel's ISS display keeps working.
+# Inputs: read by the station core; see docs/plugins.md for every field.
+# Example: python3 -m station run-now iss --seconds 60     (a one-minute test recording)
+#
+# Needs on the station: satdump, sox, ImageMagick convert, python3 with numpy, scipy and
+# Pillow, and optionally direwolf (its `atest` decodes the packets).
+name: iss
+description: ISS 2 m recordings - voice/SSTV and APRS packet radio, waterfall and packet text
+enabled_by_default: false
+
+targets:
+  - type: satellite_pass
+    tle_source: amateur
+    satellites: ["ISS (ZARYA)"]
+
+devices: [sdr]
+# iss_iq_demod.py works one second at a time; numpy, scipy and Pillow loaded is roughly this.
+memory_mb: 120
+# lower than meteor-lrpt: a weather pass wins a clash, as the stand-alone recorder did
+priority: 10
+process_minutes: 10
+# be gentle: a weather-satellite job that starts meanwhile gets the processor first
+process_nice: 19
+# the raw recording is about 0.5 MB a second - far too big for the RAM disk
+work_dir: disk
+
+raw_data:
+  folder: iss
+  patterns: ["*.wav", "*.png", "*.txt", "*.cs8"]
+
+settings:
+  min_elevation:
+    type: int
+    default: 20
+    min: 0
+    max: 90
+    description: Only schedule passes whose highest point is at least this many degrees.
+  sdr_source:
+    type: choice
+    default: rtlsdr
+    choices: [rtlsdr, airspy, hackrf, sdrplay, mirisdr]
+    description: SatDump source name of the receiver.
+  gain:
+    type: float
+    default: 45.0
+    min: 0
+    max: 60
+    description: Receiver gain in dB.
+  centre_frequency_hz:
+    type: int
+    default: 145812500
+    min: 144000000
+    max: 146000000
+    description: Recording centre; iss_iq_demod.py expects 145.8125 MHz (between both downlinks).
+  delete_raw_data:
+    type: bool
+    default: true
+    description: Do not keep the raw recording (about 0.5 MB a second); audio and pictures are kept.
+  raw_keep_days:
+    type: int
+    default: 14
+    min: 0
+    description: Delete kept audio, pictures and packet text older than this many days (0 = keep).
+  raw_max_mb:
+    type: int
+    default: 0
+    min: 0
+    description: Keep at most this many MB in the ISS folder, oldest removed first (0 = no limit).
+  push_results:
+    type: bool
+    default: false
+    description: Send the waterfall to the push services switched on in settings.yml.

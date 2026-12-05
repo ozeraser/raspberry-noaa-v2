@@ -231,7 +231,7 @@ class Capture extends \Lib\Model {
       array_push($enhancements, '-histogram.jpg');
     }
 
-    # extra pictures written by the ISS recorder (~/iss-recorder/record_iss.sh), if present
+    # extra pictures written by the ISS recorder (the iss plugin, plugins/iss), if present
     foreach (['-waterfall.png', '-145800.png', '-145825.png'] as $e) {
       if (file_exists(Config::IMAGE_PATH . '/' . $pass['file_path'] . $e)) array_push($enhancements, $e);
     }

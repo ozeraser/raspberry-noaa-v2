@@ -80,7 +80,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(arguments: list[str] | None = None) -> int:
     options = build_parser().parse_args(arguments)
     try:
-        context = load_context(options.conf, options.plugins_dir, echo=True)
+        # JSON output must stay machine-readable, so log lines are not printed with it
+        echo = not getattr(options, "json", False)
+        context = load_context(options.conf, options.plugins_dir, echo=echo)
         handler = COMMANDS[options.command]
         return handler(context, options)
     except (ConfigError, PluginError) as error:

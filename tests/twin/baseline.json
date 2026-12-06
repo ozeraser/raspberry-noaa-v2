@@ -1,0 +1,32 @@
+{
+  "noaa-twin/slice45s": {
+    "machine": "noaa-twin",
+    "cpu": "4 x Cortex-A53 (aarch64)",
+    "ram_mb": 474,
+    "slice_seconds": 45,
+    "recorded": "2026-12-06",
+    "note": "Budgets: FAIL above expected x 1.30 (+5 s / +8 MB slack), WARN above x 1.15. Emulated twin numbers; never compare with a real Pi (keyed by machine).",
+    "stages": {
+      "slice": {
+        "expected_seconds": 1.9,
+        "max_peak_mb": 19
+      },
+      "demod_cadu": {
+        "expected_seconds": 86.0,
+        "max_peak_mb": 262
+      },
+      "decode_pictures": {
+        "expected_seconds": 54.9,
+        "max_peak_mb": 88
+      },
+      "annotate_thumbnails": {
+        "expected_seconds": 251.1,
+        "max_peak_mb": 404
+      },
+      "db_web_check": {
+        "expected_seconds": 1.3,
+        "max_peak_mb": 0
+      }
+    }
+  }
+}

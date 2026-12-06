@@ -41,7 +41,7 @@ from station.plan_sources import ExternalPlanSource, LocalPlanSource, PlanSource
 from station.plugin import Plugin, PluginError
 from station.runner import JobRunner
 from station.scheduler import Scheduler
-from station.tle import plugin_tle_path, read_tle_entries
+from station.tle import plugin_tle_path, read_tle_entries, write_plugin_tle
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -189,6 +189,10 @@ def command_run_now(context: StationContext, options: argparse.Namespace) -> int
     target_name = options.target or target.satellites[0]
     now_unix = int(time.time())
     tle_path = plugin_tle_path(plugin, context.station.tmp_dir)
+    if not tle_path.exists():
+        # Only a real scheduler run (schedule, not --dry-run) writes this file. Without it the process step would get an empty
+        # TLE_FILE and MeteorDemod fails with "TLE file open failed", so make it from the downloaded groups.
+        write_plugin_tle(plugin, context.station.tmp_dir, context.station.tmp_dir, context.log)
     known = read_tle_entries(tle_path).get(target_name)
     event = Event(plugin_name=plugin.name, target_type=target.type, target_name=target_name,
                   start_unix=now_unix, end_unix=now_unix + options.seconds, max_elevation=options.elevation,

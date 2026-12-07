@@ -46,6 +46,11 @@ folder `$NOAA_HOME/tmp/station/jobs/<job id>/` with the result file and the full
 * When it re-plans (every `schedule.sh` run) it removes **only** its own jobs that have not started yet: the `at` job
   (only if it is in queue `p` and in its records) and the `predict_passes` row (only if pass start, satellite name and
   `at` job number all match its record).
+* It works the new plan out **before** it removes anything. When that fails (a bad setting in `config/plugins.yml`,
+  an external plan that cannot be read, `predict` not working) the existing schedule stays as it is and
+  `station schedule` exits with an error. When only one plugin's plan fails, that plugin keeps its existing jobs.
+* A job is only forgotten when its `at` job is known to be gone: when `atq` or `atrm` fails, the job keeps its record,
+  its row and its time slot.
 * `predict_passes` rows it did not create (the classic scheduler, a pass added by hand, anything else) are left alone
   and treated as "the SDR is busy then", so the core never double-books the receiver. A row is never overwritten:
   if one already exists with the same start time, the core gives that slot up.
@@ -57,7 +62,8 @@ Candidates are taken best first; each is kept only if it fits next to those alre
 1. **Devices**: two jobs that need the same device (`sdr`, `mount`, `camera`, ...) never overlap. A job holds its devices
    from the start of its minute (`at` starts jobs on the minute) to the end of the pass plus `job_gap_seconds` (120).
 2. **Memory**: jobs whose busy time overlaps - pass plus `process_minutes` - must fit together in `memory_budget_mb` (300),
-   so a 512 MB board never runs two heavy decoders at once. At run time `process` also waits (up to 30 minutes) until
+   so a 512 MB board never runs two heavy decoders at once. Only jobs that run at the same moment are added up, and
+   the core's own jobs that are already running or about to start count too. At run time `process` also waits (up to 30 minutes) until
    the memory of the other running jobs leaves room.
 3. **Best** means: higher plugin `priority` wins, then the higher pass (larger maximum elevation), then the earlier one.
 
@@ -164,8 +170,14 @@ runner and the web panel rows need no change; only a new plan-source branch that
 ## The step programs and their environment
 
 A plugin has up to three programs in its folder, in any language: **`prepare`** (optional), **`acquire`** (required)
-and **`process`** (optional). They must be executable. Each runs with its working folder set to `WORK_DIR`; its output
-goes to `$NOAA_HOME/tmp/station/jobs/<job id>/<step>.log`.
+and **`process`** (optional). They must be executable files. Each runs with its working folder set to `WORK_DIR`; its
+output goes to `$NOAA_HOME/tmp/station/jobs/<job id>/<step>.log` (the first 5 MB and the last 64 kB of it, so a noisy
+program cannot fill the SD card).
+
+Each step runs in its own process group. When the step ends, hits its time limit, or the runner is stopped (SIGTERM
+at shutdown, SIGHUP, Ctrl-C), every process still in that group is stopped: SIGINT first, SIGKILL 20 s later. The
+device locks are only let go after that. `acquire` is skipped (and the job fails, saying why) when waiting for the
+devices and `prepare` left less than 30 s of the pass. A job that is already being run is not started a second time.
 
 | Variable | Example | Meaning |
 |---|---|---|
@@ -222,20 +234,28 @@ Each step writes a small JSON file to `$RESULT_FILE`:
 (extra `decoded_passes` columns: `daylight_pass`, `is_noaa`, `sat_type`, `img_count`, `has_spectrogram`, `has_pristine`,
 `has_polar_az_el`, `has_polar_direction`, `has_histogram`, `gain`) and `"push_annotation"` (text for push notifications).
 
+`acquire` may add `"partial": true` when the recorder stopped with an error but left part of the pass; the job goes
+on and its message starts with "partial recording".
+
 A step counts as successful only when it exits with 0 **and** its result file (if it wrote one) says `"success": true`.
-With no result file the exit code decides. Shell steps can use the helper:
+With no result file the exit code decides. The file is checked strictly: `"success"` must be `true` or `false` (not
+`"false"`), `"files"` a list of file names and `"decoded_pass"` an object; anything else counts as a failed step.
+Shell steps can use the helper:
 
 ```bash
 . "$STATION_HOME/station/plugin_helpers.sh"
 write_result --success --message "Recorded" --file "$recording_path"
 write_result --failure --message "SatDump wrote nothing"
+write_result --success --partial --message "Recorded, but SatDump exited with code 1" --file "$recording_path"
 write_result --success --message "3 pictures" --file a.jpg --db daylight_pass=1 --push-annotation "..."
 ```
 
 What the core does with the results: after `acquire`, the files listed are copied to `RAW_DATA_DIR` (unless
-`delete_raw_data` is true) and the retention limits are applied. After `process`, if it succeeded and listed at least
+`delete_raw_data` is true) and the retention limits are applied. When that copy fails, the work folder is kept
+(it holds the only copy) and the job message says where. After `process`, if it succeeded and listed at least
 one file, a `decoded_passes` row is filed (or updated, when a job is run again) for the pass, the pass is marked done
-on the Passes page and, with `push_results`, the files are pushed.
+on the Passes page and, with `push_results`, the files are pushed. If the row cannot be filed (database locked or
+broken) the job counts as failed; the pictures stay in `OUTPUT_DIR`.
 
 ## Writing a new plugin
 
@@ -325,7 +345,8 @@ The pieces are already general:
     "max_elevation": 54, "record": true}]
   ```
   Entries with `"record": false` are skipped. Each entry goes to the enabled plugin that observes that satellite (by
-  name, or by NORAD number through the plugin's TLE file). Today the plan comes from a file
+  name, or by NORAD number through the plugin's TLE file), but only to a target that is switched on (its
+  `enabled_setting`). An entry with a missing or unusable value is skipped with a warning; the rest is used. Today the plan comes from a file
   (`python3 -m station schedule --plan-source external --plan-file plan.json`, or `plan_source`/`external_plan_file`
   in `config/plugins.yml`); a later step will deliver Home Assistant's capture plan over MQTT into the same interface
   (`station/plan_sources.py`, `ExternalPlanSource(entries=...)`). Clash resolution still applies.

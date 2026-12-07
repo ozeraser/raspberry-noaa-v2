@@ -77,7 +77,12 @@ def next_pass(tle_path: Path, satellite: str, from_unix: int,
                                    text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise PredictError(f"could not run {predict_command}: {error}") from error
-    return parse_predict_output(completed.stdout)
+    predicted = parse_predict_output(completed.stdout)
+    if predicted is None and completed.returncode != 0:
+        # a broken predict must not look like "no more passes" (that would empty the plan)
+        raise PredictError(f"{predict_command} failed with code {completed.returncode}: "
+                           f"{completed.stderr.strip()[:200]}")
+    return predicted
 
 
 def passes_between(tle_path: Path, satellite: str, window_start: int, window_end: int,

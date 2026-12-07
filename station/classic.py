@@ -5,7 +5,9 @@ What it does:
     `at` queue "a" for up to DAYS_TO_SCHEDULE_PASSES days. After switching to
     scheduler_engine: plugins those jobs would still run next to the plugin jobs. This removes
     exactly those: `at` jobs in queue "a" whose command runs scripts/receive_meteor.sh, and the
-    predict_passes rows carrying their job numbers. Nothing else is touched. It only runs when
+    predict_passes rows carrying their job numbers. A row is only deleted once `atrm` removed
+    its job: a job that is still queued keeps its row, so the plugin scheduler does not plan a
+    pass over it. Nothing else is touched. It only runs when
     a person asks for it (`python3 -m station clear-classic`); the scheduler never calls it.
 
 Inputs:
@@ -57,7 +59,16 @@ def clear_classic_schedule(database: PassDatabase, log: StationLog, dry_run: boo
         if dry_run:
             log.info(f"Would remove classic at job {job_id} and its predict_passes row")
             continue
-        subprocess.run(["atrm", str(job_id)], capture_output=True, text=True, timeout=30)
+        try:
+            completed = subprocess.run(["atrm", str(job_id)], capture_output=True, text=True, timeout=30)
+            atrm_problem = ""
+            if completed.returncode != 0:
+                atrm_problem = f"atrm failed with code {completed.returncode}: {completed.stderr.strip()}"
+        except (OSError, subprocess.TimeoutExpired) as error:
+            atrm_problem = f"atrm could not be run: {error}"
+        if atrm_problem:
+            log.error(f"Could not remove classic at job {job_id} ({atrm_problem}); keeping its predict_passes row")
+            continue
         with database.transaction() as connection:
             connection.execute("DELETE FROM predict_passes WHERE at_job_id = ?", (job_id,))
         log.info(f"Removed classic at job {job_id} and its predict_passes row")

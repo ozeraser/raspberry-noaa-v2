@@ -11,7 +11,15 @@ What it does:
         {"norad": 57166, "name": "METEOR-M2 3", "start_unix": 1764762182,
          "end_unix": 1764763094, "max_elevation": 54, "record": true}
     Entries with "record": false are skipped. Each entry is matched to the enabled plugin that
-    observes that satellite (by name, or by NORAD number through the plugin's TLE file).
+    observes that satellite (by name, or by NORAD number through the plugin's TLE file), and
+    only to a target that is switched on (its `enabled_setting`, as for the local source).
+    A malformed entry (a missing key, "start_unix": "bad") is skipped with a warning; the rest
+    of the plan is still used.
+
+    When a plan cannot be worked out at all, a source says so instead of returning a short plan:
+    `errors` (the whole plan is unusable, e.g. the plan file cannot be read) and
+    `failed_plugins` (plugin name -> reason, e.g. predict failed for that plugin). The scheduler
+    then keeps the existing jobs instead of replacing them with an incomplete plan.
     Today the plan is read from a JSON file; the MQTT step only has to call
     ExternalPlanSource(entries=...) with what it receives.
 
@@ -55,6 +63,21 @@ class PlanSource(ABC):
     """Anything that can say which observations should happen between two times."""
 
     name = "base"
+
+    @property
+    def errors(self) -> list[str]:
+        """Problems that make the whole plan of the last events() call unusable."""
+        return self.__dict__.setdefault("_errors", [])
+
+    @property
+    def failed_plugins(self) -> dict[str, str]:
+        """Plugins whose part of the last plan could not be worked out: {name: reason}."""
+        return self.__dict__.setdefault("_failed_plugins", {})
+
+    def clear_problems(self) -> None:
+        """Forget the problems of an earlier events() call."""
+        self.errors.clear()
+        self.failed_plugins.clear()
 
     @abstractmethod
     def events(self, enabled_plugins: list[EnabledPlugin], window_start: int,
@@ -105,6 +128,7 @@ class LocalPlanSource(PlanSource):
 
     def events(self, enabled_plugins: list[EnabledPlugin], window_start: int,
                window_end: int) -> list[Event]:
+        self.clear_problems()
         all_events: list[Event] = []
         for enabled in enabled_plugins:
             all_events.extend(self.plugin_events(enabled, window_start, window_end))
@@ -115,6 +139,7 @@ class LocalPlanSource(PlanSource):
         plugin = enabled.plugin
         tle_path = write_plugin_tle(plugin, self.station.tmp_dir, self.tle_output_dir, self.log)
         if tle_path is None:
+            self.failed_plugins[plugin.name] = "no orbit data (TLE) at all"
             return []
         tle_entries = read_tle_entries(tle_path)
 
@@ -139,6 +164,7 @@ class LocalPlanSource(PlanSource):
             predicted_passes = list(passes_between(tle_path, satellite, window_start, window_end, self.predict_command))
         except PredictError as error:
             self.log.error(f"{enabled.plugin.name}: {error}")
+            self.failed_plugins[enabled.plugin.name] = f"predict failed for {satellite}: {error}"
             return events
 
         for predicted in predicted_passes:
@@ -209,23 +235,32 @@ class ExternalPlanSource(PlanSource):
         if self.entries is not None:
             return self.entries
         if self.plan_file is None:
-            self.log.error("external plan source chosen but no plan file given (--plan-file or external_plan_file)")
+            self.errors.append("external plan source chosen but no plan file given (--plan-file or external_plan_file)")
+            self.log.error(self.errors[-1])
             return []
         try:
             data = json.loads(self.plan_file.read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:
-            self.log.error(f"{self.plan_file}: cannot read the external plan ({error})")
+            self.errors.append(f"{self.plan_file}: cannot read the external plan ({error})")
+            self.log.error(self.errors[-1])
             return []
         if not isinstance(data, list):
-            self.log.error(f"{self.plan_file}: the external plan must be a JSON list of entries")
+            self.errors.append(f"{self.plan_file}: the external plan must be a JSON list of entries")
+            self.log.error(self.errors[-1])
             return []
         return data
 
     def events(self, enabled_plugins: list[EnabledPlugin], window_start: int,
                window_end: int) -> list[Event]:
+        self.clear_problems()
         events: list[Event] = []
         for index, entry in enumerate(self.load_entries()):
-            event = self.entry_to_event(index, entry, enabled_plugins, window_start, window_end)
+            try:
+                event = self.entry_to_event(index, entry, enabled_plugins, window_start, window_end)
+            except (ValueError, TypeError) as error:
+                # e.g. "start_unix": "bad" or "norad": null - skip this entry, keep the others
+                self.log.warn(f"external plan entry {index}: a value is not usable ({error}) - skipped")
+                continue
             if event is not None:
                 events.append(event)
         return events
@@ -243,14 +278,15 @@ class ExternalPlanSource(PlanSource):
             self.log.debug(f"external plan entry {index} ({entry['name']}) is outside the window - skipped")
             return None
 
+        max_elevation = int(entry.get("max_elevation") or 0)
+        norad_id = None if entry.get("norad") is None else int(entry["norad"])
         match = self.find_plugin(entry, enabled_plugins)
         if match is None:
             self.log.warn(f"external plan entry {index}: no enabled plugin observes '{entry['name']}' - skipped")
             return None
         enabled, target, satellite = match
-        event = make_event(enabled, target, satellite, start_unix, end_unix,
-                           int(entry.get("max_elevation", 0)), self.name)
-        event.norad_id = entry.get("norad")
+        event = make_event(enabled, target, satellite, start_unix, end_unix, max_elevation, self.name)
+        event.norad_id = norad_id
         tle_path = plugin_tle_path(enabled.plugin, self.station.tmp_dir)
         event.tle_file = str(tle_path) if tle_path.exists() else ""
         return event
@@ -259,18 +295,27 @@ class ExternalPlanSource(PlanSource):
                     enabled_plugins: list[EnabledPlugin]) -> tuple[EnabledPlugin, TargetSpec, str] | None:
         """Highest-priority plugin whose targets include this satellite (by name, then NORAD)."""
         ordered = sorted(enabled_plugins, key=lambda enabled: -enabled.plugin.priority)
+        switched_off = []
         for enabled in ordered:
             for target in enabled.plugin.targets:
-                if entry["name"] in target.satellites:
+                if entry["name"] not in target.satellites:
+                    continue
+                if target_is_switched_on(target, enabled.settings):
                     return enabled, target, entry["name"]
+                switched_off.append(f"{enabled.plugin.name} (setting '{target.enabled_setting}' is off)")
         norad = entry.get("norad")
-        if norad is None:
-            return None
-        for enabled in ordered:
-            tle_entries = read_tle_entries(plugin_tle_path(enabled.plugin, self.station.tmp_dir))
-            for target in enabled.plugin.targets:
-                for satellite in target.satellites:
-                    known = tle_entries.get(satellite)
-                    if known is not None and known.norad_id == int(norad):
-                        return enabled, target, satellite
+        if norad is not None:
+            norad_id = int(norad)
+            for enabled in ordered:
+                tle_entries = read_tle_entries(plugin_tle_path(enabled.plugin, self.station.tmp_dir))
+                for target in enabled.plugin.targets:
+                    for satellite in target.satellites:
+                        known = tle_entries.get(satellite)
+                        if known is None or known.norad_id != norad_id:
+                            continue
+                        if target_is_switched_on(target, enabled.settings):
+                            return enabled, target, satellite
+                        switched_off.append(f"{enabled.plugin.name} (setting '{target.enabled_setting}' is off)")
+        if switched_off:
+            self.log.info(f"external plan: '{entry['name']}' is switched off in {', '.join(sorted(set(switched_off)))} - skipped")
         return None

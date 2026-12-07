@@ -9,8 +9,10 @@ What it does:
                           "start_azimuth": 10, "azimuth_at_max": 95}, ...]}
     The satellite must also be in the TLE file, as with the real program. Every call is
     appended to $FAKE_TOOLS_LOG so tests can check what was asked.
+    FAKE_PREDICT_FAIL=1 makes it print an error and exit with code 1 without any pass lines
+    (a broken predict install).
 Inputs:
-    FAKE_PREDICT_SPEC (the JSON file), FAKE_TOOLS_LOG (optional).
+    FAKE_PREDICT_SPEC (the JSON file), FAKE_TOOLS_LOG (optional), FAKE_PREDICT_FAIL (optional).
 Example:
     FAKE_PREDICT_SPEC=passes.json ./predict -t meteor-lrpt.tle -p "METEOR-M2 3" 1764920000
 """
@@ -50,6 +52,9 @@ def print_pass(planned: dict) -> None:
 
 def main() -> int:
     log_call()
+    if os.environ.get("FAKE_PREDICT_FAIL") == "1":
+        print("predict: cannot open the TLE file (test failure)", file=sys.stderr)
+        return 1
     arguments = sys.argv[1:]
     tle_file = arguments[arguments.index("-t") + 1]
     satellite = arguments[arguments.index("-p") + 1]

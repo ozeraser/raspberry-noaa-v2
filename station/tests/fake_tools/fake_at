@@ -8,8 +8,10 @@ What it does:
         at -c N                        prints the job's command
         atq [-q Q]                     lists jobs: "N<TAB>date Q user"
         atrm N...                      removes jobs
+    To test failures: FAKE_ATQ_FAIL=1 makes atq fail, FAKE_ATRM_FAIL=1 makes atrm fail (the
+    jobs stay queued), both with exit code 1, like the real programs when the spool is broken.
 Inputs:
-    FAKE_AT_DIR environment variable (a folder the test owns).
+    FAKE_AT_DIR environment variable (a folder the test owns); FAKE_ATQ_FAIL, FAKE_ATRM_FAIL.
 Example:
     echo "echo hi" | FAKE_AT_DIR=/tmp/x ./at -q p -t 202612051143
 """
@@ -64,6 +66,9 @@ def run_at(arguments: list) -> int:
 
 
 def run_atq(arguments: list) -> int:
+    if os.environ.get("FAKE_ATQ_FAIL") == "1":
+        print("atq: cannot read the spool (test failure)", file=sys.stderr)
+        return 1
     queue = option_value(arguments, "-q", "")
     for job_id, job in sorted(load()["jobs"].items(), key=lambda item: int(item[0])):
         if queue and job["queue"] != queue:
@@ -74,6 +79,9 @@ def run_atq(arguments: list) -> int:
 
 
 def run_atrm(arguments: list) -> int:
+    if os.environ.get("FAKE_ATRM_FAIL") == "1":
+        print("atrm: cannot remove the job (test failure)", file=sys.stderr)
+        return 1
     state = load()
     for job_id in arguments:
         state["jobs"].pop(job_id, None)

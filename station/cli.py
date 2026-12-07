@@ -160,7 +160,8 @@ def command_schedule(context: StationContext, options: argparse.Namespace) -> in
         scheduler = Scheduler(context, choose_plan_source(context, options, dry_run_dir), AtQueue(),
                               PassDatabase(station.db_file), JobLedger(station.state_dir), dry_run=options.dry_run)
         report = scheduler.run()
-    return 1 if report.failed else 0
+    # plan errors: nothing was changed; failed plugins: their old jobs were kept
+    return 1 if report.failed or report.plan_errors or report.failed_plugins else 0
 
 
 def command_jobs(context: StationContext, options: argparse.Namespace) -> int:
@@ -220,6 +221,10 @@ def command_unschedule(context: StationContext, options: argparse.Namespace) -> 
         return 0
     removed = scheduler.remove_own_future_jobs()
     context.log.info(f"Removed {removed} future plugin job(s)")
+    if scheduler.still_queued_job_ids:
+        context.log.error(f"Could not remove {len(scheduler.still_queued_job_ids)} job(s): "
+                          f"{', '.join(sorted(scheduler.still_queued_job_ids))}")
+        return 1
     return 0
 
 

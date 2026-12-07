@@ -7,9 +7,10 @@ What it does:
     satdump record PREFIX ... --baseband_format cs8 --timeout N
         writes PREFIX.cs8: a copy of $FAKE_IQ_FILE if set, else 256 kB of zeros
     It does not wait N seconds. Every call is appended to $FAKE_TOOLS_LOG with its arguments
-    and a few environment variables, so tests can check them.
+    and a few environment variables, so tests can check them. FAKE_SATDUMP_EXIT makes it exit
+    with that code after writing its file (a receiver that dropped off USB half-way).
 Inputs:
-    FAKE_CADU_FILE, FAKE_IQ_FILE, FAKE_TOOLS_LOG (all optional).
+    FAKE_CADU_FILE, FAKE_IQ_FILE, FAKE_TOOLS_LOG, FAKE_SATDUMP_EXIT (all optional).
 Example:
     ./satdump live meteor_m2-x_lrpt /tmp/out --source rtlsdr --timeout 900
 """
@@ -47,11 +48,11 @@ def main() -> int:
     if mode == "live":
         pipeline, output_dir = arguments[1], Path(arguments[2])
         write_copy_or_filler(output_dir / f"{pipeline}.cadu", "FAKE_CADU_FILE", bytes(range(256)) * 16)
-        return 0
+        return int(os.environ.get("FAKE_SATDUMP_EXIT", "0"))
     if mode == "record":
         prefix = arguments[1]
         write_copy_or_filler(Path(prefix + ".cs8"), "FAKE_IQ_FILE", bytes(256 * 1024))
-        return 0
+        return int(os.environ.get("FAKE_SATDUMP_EXIT", "0"))
     print(f"fake satdump: unknown mode {mode}", file=sys.stderr)
     return 1
 

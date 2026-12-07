@@ -11,8 +11,10 @@
 #   WORK_DIR, ACQUIRE_SECONDS, TARGET_NAME, STATION_HOME, RESULT_FILE,
 #   SETTING_SDR_SOURCE, SETTING_GAIN, SETTING_CENTRE_FREQUENCY_HZ
 # Output:
-#   $WORK_DIR/iq.cs8 (listed in $RESULT_FILE) and $WORK_DIR/recording_start_unix (when the first
-#   sample was taken, for the packet time stamps).
+#   $WORK_DIR/$FILE_BASE.cs8, e.g. ISS-ZARYA-20261203-114302.cs8 (listed in $RESULT_FILE; one name
+#   per pass, so kept recordings never overwrite each other) and $WORK_DIR/recording_start_unix
+#   (when the first sample was taken, for the packet time stamps). When SatDump exits with an
+#   error after recording something, the result is marked "partial".
 #
 # Example (by hand):
 #   python3 -m station run-now iss --seconds 60
@@ -21,7 +23,7 @@ set -u
 . "$STATION_HOME/station/plugin_helpers.sh"
 
 sample_rate="250e3"    # iss_iq_demod.py is written for exactly this rate
-raw_prefix="$WORK_DIR/iq"
+raw_prefix="$WORK_DIR/$FILE_BASE"
 
 # A receive program started outside the plugin core (a test script, the classic scheduler)
 # would not hold the core's device lock; give way to it, as the stand-alone recorder did.
@@ -35,8 +37,9 @@ recording_start_unix=$(( $(date +%s) + 3 ))
 echo "$recording_start_unix" > "$WORK_DIR/recording_start_unix"
 
 plugin_log INFO "Recording $TARGET_NAME for ${ACQUIRE_SECONDS} s on 145.800 + 145.825 MHz with SatDump"
-# --timeout makes SatDump stop and close the receiver itself; `timeout` is only a safety net
-timeout -s INT $(( ACQUIRE_SECONDS + 90 )) satdump record "$raw_prefix" --source "$SETTING_SDR_SOURCE" --samplerate "$sample_rate" --frequency "$SETTING_CENTRE_FREQUENCY_HZ" --gain "$SETTING_GAIN" --baseband_format cs8 --timeout "$ACQUIRE_SECONDS"
+# --timeout makes SatDump stop and close the receiver itself; `timeout` is only a safety net:
+# SIGINT 90 s after the pass should have ended, SIGKILL 30 s later if SatDump ignores that
+timeout -k 30 -s INT $(( ACQUIRE_SECONDS + 90 )) satdump record "$raw_prefix" --source "$SETTING_SDR_SOURCE" --samplerate "$sample_rate" --frequency "$SETTING_CENTRE_FREQUENCY_HZ" --gain "$SETTING_GAIN" --baseband_format cs8 --timeout "$ACQUIRE_SECONDS"
 satdump_exit=$?
 
 recording_path="${raw_prefix}.cs8"
@@ -45,4 +48,11 @@ if [ ! -s "$recording_path" ]; then
   exit 1
 fi
 recording_mb=$(( $(stat -c %s "$recording_path") / 1024 / 1024 ))
+if [ "$satdump_exit" -ne 0 ]; then
+  # SatDump (or the safety-net timeout) stopped with an error but part of the pass is there:
+  # keep it and decode it, flagged as partial so the log and job record say so
+  plugin_log WARN "SatDump exited with code $satdump_exit; keeping the ${recording_mb} MB it recorded as a partial recording"
+  write_result --success --partial --message "Recorded ${recording_mb} MB of raw radio, partial: SatDump exited with code $satdump_exit" --file "$recording_path"
+  exit 0
+fi
 write_result --success --message "Recorded ${recording_mb} MB of raw radio" --file "$recording_path"

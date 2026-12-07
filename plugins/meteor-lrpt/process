@@ -28,6 +28,7 @@ image_file_base="$OUTPUT_DIR/$FILE_BASE"
 image_thumb_base="$THUMB_DIR/$FILE_BASE"
 recording_path="$(first_raw_file)"
 pictures=()
+pictures_left_behind=0     # source pictures that could not be turned into a final picture
 
 # --- values the annotation script (meteor_normalize_annotate.sh) reads from the environment ---
 export_annotation_values() {
@@ -48,16 +49,25 @@ export_annotation_values() {
 }
 
 # --- annotate one picture, make its thumbnail, remember it for the result ---
+# When the annotation fails the picture is kept without annotation (converted to JPG); the
+# source picture is only deleted once a final picture exists.
 annotate_picture() {
   local source_picture="$1"
   local picture_name="$2"            # e.g. equidistant_321 (no extension)
   local final_picture="${image_file_base}-${picture_name}.jpg"
-  "$image_processors/meteor_normalize_annotate.sh" "$source_picture" "$final_picture" "$SETTING_IMAGE_QUALITY"
+  if ! "$image_processors/meteor_normalize_annotate.sh" "$source_picture" "$final_picture" "$SETTING_IMAGE_QUALITY" \
+      || [ ! -s "$final_picture" ]; then
+    plugin_log WARN "annotating $(basename "$source_picture") failed; keeping the picture without annotation"
+    convert "$source_picture" -quality "$SETTING_IMAGE_QUALITY" "$final_picture"
+  fi
+  if [ ! -s "$final_picture" ]; then
+    plugin_log WARN "no picture made from $(basename "$source_picture"); left in $(dirname "$source_picture")"
+    pictures_left_behind=$(( pictures_left_behind + 1 ))
+    return
+  fi
   "$image_processors/thumbnail.sh" 300 "$final_picture" "${image_thumb_base}-${picture_name}.jpg"
   rm -f "$source_picture"
-  if [ -s "$final_picture" ]; then
-    pictures+=( "$final_picture" )
-  fi
+  pictures+=( "$final_picture" )
 }
 
 # --- MeteorDemod: demodulate, make the projected pictures as JPG ---
@@ -87,7 +97,11 @@ make_pictures_with_meteordemod() {
     picture_name="$(basename "$picture" .jpg | sed -E 's/_([0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+-[0-9]+)//')"
     annotate_picture "$picture" "$picture_name"
   done
-  rm -rf "$meteordemod_dir"
+  if [ "$pictures_left_behind" -eq 0 ]; then
+    rm -rf "$meteordemod_dir"
+  else
+    plugin_log WARN "keeping $meteordemod_dir: $pictures_left_behind picture(s) in it could not be finished"
+  fi
 }
 
 # --- SatDump: the acquire step already made the pictures (--finish_processing) ---
@@ -204,7 +218,12 @@ fi
 
 if [ "$SETTING_CONTRIBUTE_TO_COMMUNITY_COMPOSITES" == "true" ]; then
   plugin_log INFO "Uploading the recording for the community composites"
-  curl -F "file=@${recording_path}" "${SETTING_COMMUNITY_COMPOSITES_URL}/meteor"
+  # optional extra: a slow or broken server must not use up the process time limit or fail
+  # the pass, so give up after 10 minutes (30 s to connect) and only log a failure
+  if ! curl --fail --silent --show-error --connect-timeout 30 --max-time 600 \
+      -F "file=@${recording_path}" "${SETTING_COMMUNITY_COMPOSITES_URL}/meteor"; then
+    plugin_log WARN "the upload for the community composites failed; the pictures are not affected"
+  fi
 fi
 
 daylight_pass=0

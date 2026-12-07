@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Test stand-in for curl.
+
+What it does:
+    Records its arguments in $FAKE_TOOLS_LOG and exits with $FAKE_CURL_EXIT (default 0) without
+    sending anything. 28 is curl's own "operation timed out" code.
+Inputs:
+    FAKE_TOOLS_LOG, FAKE_CURL_EXIT (both optional).
+Example:
+    FAKE_CURL_EXIT=28 ./curl --max-time 600 -F file=@pass.cadu https://example.org/meteor
+"""
+import json
+import os
+import sys
+
+log_path = os.environ.get("FAKE_TOOLS_LOG")
+if log_path:
+    with open(log_path, "a") as handle:
+        handle.write(json.dumps({"tool": "curl", "args": sys.argv[1:]}) + "\n")
+sys.exit(int(os.environ.get("FAKE_CURL_EXIT", "0")))

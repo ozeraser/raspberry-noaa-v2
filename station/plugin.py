@@ -381,10 +381,13 @@ def describe_bad_value(spec: SettingSpec, value: Any) -> str:
 
 
 def check_step_programs(plugin: Plugin, checker: FieldChecker) -> None:
-    """The acquire program is required; prepare and process are optional. All must be executable."""
+    """The acquire program is required; prepare and process are optional. All must be executable
+    files (a folder called `acquire` is executable too, but cannot be run)."""
     if plugin.step_path("acquire") is None:
         raise PluginError(f"{plugin.folder}/acquire: file is missing (every plugin needs an acquire program)")
     for step_name in STEP_NAMES:
         path = plugin.step_path(step_name)
+        if path is not None and not path.is_file():
+            raise PluginError(f"{path}: is not a file (a step must be a program file)")
         if path is not None and not os.access(path, os.X_OK):
             raise PluginError(f"{path}: file is not executable (run: chmod +x {path})")

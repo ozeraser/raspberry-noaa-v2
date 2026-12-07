@@ -10,6 +10,7 @@
 #   SETTING_USE_DEVICE_STRING, SETTING_INTERLEAVING_80K, SETTING_DECODER
 # Output:
 #   $WORK_DIR/$FILE_BASE.cadu, e.g. METEOR-M2-3-20261203-114302.cadu, listed in $RESULT_FILE.
+#   When SatDump exits with an error after recording something, the result is marked "partial".
 #   With the SatDump decoder SatDump also makes the pictures here (in $WORK_DIR/satdump).
 #
 # Example (by hand, normally the core runs it):
@@ -81,4 +82,11 @@ fi
 
 mv "$satdump_cadu" "$recording_path"
 recording_kb=$(( $(stat -c %s "$recording_path") / 1024 ))
+if [ "$satdump_exit" -ne 0 ]; then
+  # SatDump stopped with an error (receiver dropped off USB, card full) but left part of the
+  # pass: keep it and decode what is there, flagged as partial so the log and job record say so
+  plugin_log WARN "SatDump exited with code $satdump_exit; keeping the ${recording_kb} kB it recorded as a partial recording"
+  write_result --success --partial --message "Recorded ${recording_kb} kB to $(basename "$recording_path"), partial: SatDump exited with code $satdump_exit" --file "$recording_path"
+  exit 0
+fi
 write_result --success --message "Recorded ${recording_kb} kB to $(basename "$recording_path")" --file "$recording_path"

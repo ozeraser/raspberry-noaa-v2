@@ -37,6 +37,9 @@
 #          summary.txt, run.log, sample pictures. Exit code 0 = pass, 1 = fail, 2 = could not start.
 #          The new pass stays in the twin's gallery (database row and pictures) as reference.
 #          The slice and the stand-in programs are always removed. Station settings are not touched.
+#          The slice gets a unique name next to the recording, so two runs never share one.
+#          It refuses to start (exit 2) while the station is busy: jobs queued in `at`, a station job
+#          still running (tmp/station/running/), or satdump / meteordemod running.
 #
 # Stages timed (seconds and peak MB each): slice, demod_cadu, decode_pictures,
 #          annotate_thumbnails, db_web_check. Twin (emulated) numbers and real-Pi numbers are
@@ -61,7 +64,7 @@ out_dir="${REPLAY_OUT_DIR:-$HOME/replay-results/$(date +%Y%m%d-%H%M%S)}"
 update_baseline_flag=""
 [ "${1:-}" == "--update-baseline" ] && update_baseline_flag="--update-baseline"
 
-slice_file="$(dirname "$recording")/replay-slice.cu8"
+slice_file=""      # made with a unique name once the recording has been checked
 work_dir="$(mktemp -d /tmp/replay-work.XXXXXX)"
 stats_dir="$work_dir/stats"
 shim_dir="$work_dir/bin"
@@ -69,7 +72,7 @@ mkdir -p "$stats_dir" "$shim_dir" "$out_dir"
 
 # Always remove the slice (about 90 MB per 45 s) and the stand-ins, whatever happens.
 cleanup() {
-  rm -f "$slice_file"
+  [ -n "$slice_file" ] && rm -f "$slice_file"
   rm -rf "$work_dir"
 }
 trap cleanup EXIT
@@ -79,8 +82,26 @@ if [ -n "$(atq 2>/dev/null)" ]; then
   echo "ERROR: the at queue is not empty; refusing to run next to queued jobs" >&2
   exit 2
 fi
+# an empty queue is not enough: a job that already started is no longer in it
+for running_entry in "$station_home"/tmp/station/running/*.json; do
+  [ -e "$running_entry" ] || continue
+  running_pid="$(python3 -c 'import json, sys; print(int(json.load(open(sys.argv[1])).get("pid", 0)))' "$running_entry" 2>/dev/null)"
+  if [ -n "$running_pid" ] && [ "$running_pid" -gt 0 ] && kill -0 "$running_pid" 2>/dev/null; then
+    echo "ERROR: a station job is running ($(basename "$running_entry" .json), pid $running_pid); refusing to run next to it" >&2
+    exit 2
+  fi
+done
+if pgrep -x satdump >/dev/null || pgrep -x meteordemod >/dev/null; then
+  echo "ERROR: satdump or meteordemod is running; refusing to run next to it" >&2
+  exit 2
+fi
 if [ ! -f "$recording" ]; then
   echo "ERROR: recording not found: $recording" >&2
+  exit 2
+fi
+if ! slice_file="$(mktemp --suffix=.cu8 "$(dirname "$recording")/replay-slice.XXXXXX")"; then
+  slice_file=""
+  echo "ERROR: cannot make the slice file next to $recording" >&2
   exit 2
 fi
 
@@ -111,9 +132,12 @@ export REPLAY_DEMOD_CEILING="$demod_ceiling"
 
 # --- stage 1: cut the slice (2 bytes per sample x 1,024,000 samples per second) ---
 bytes_per_second=$(( 2 * 1024000 ))
-python3 "$tools" run-stage slice -- dd if="$recording" of="$slice_file" bs=1M \
-  iflag=skip_bytes,count_bytes skip=$(( slice_start * bytes_per_second )) \
-  count=$(( slice_seconds * bytes_per_second )) status=none
+if ! python3 "$tools" run-stage slice -- dd if="$recording" of="$slice_file" bs=1M \
+    iflag=skip_bytes,count_bytes skip=$(( slice_start * bytes_per_second )) \
+    count=$(( slice_seconds * bytes_per_second )) status=none; then
+  echo "ERROR: cutting the slice failed (dd); is the disk full?" >&2
+  exit 2
+fi
 if [ ! -s "$slice_file" ]; then
   echo "ERROR: the slice is empty (is REPLAY_SLICE_START beyond the recording?)" >&2
   exit 2
@@ -126,7 +150,12 @@ cd "$station_home" || exit 2
 PATH="$shim_dir:$PATH" python3 "$tools" run-stage run_now_total -- \
   python3 -m station run-now meteor-lrpt --target "$target_name" --seconds "$demod_ceiling" \
   --elevation "$elevation" 2>&1 | tee "$out_dir/run.log"
-run_exit=${PIPESTATUS[0]}
+pipe_status=( "${PIPESTATUS[@]}" )
+run_exit=${pipe_status[0]}
+if [ "${pipe_status[1]}" -ne 0 ]; then
+  echo "ERROR: could not write $out_dir/run.log (tee exit code ${pipe_status[1]}); the result cannot be checked" >&2
+  exit 2
+fi
 job_id="$(grep -o 'made job [^ ]*' "$out_dir/run.log" | head -1 | cut -d' ' -f3)"
 
 # --- stage 5 and the verdict: checks, database, web panel, budgets, result.json ---

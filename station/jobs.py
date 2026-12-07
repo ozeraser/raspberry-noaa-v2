@@ -21,13 +21,13 @@ Example:
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from station.files import write_file_atomically
 from station.models import Event
 
 STATE_SCHEDULED = "scheduled"
@@ -64,12 +64,9 @@ class JobLedger:
         return self.jobs_dir / job_id
 
     def save(self, record: JobRecord) -> None:
-        """Write the record atomically (a half-written file would lose track of a job)."""
-        self.jobs_dir.mkdir(parents=True, exist_ok=True)
-        path = self.record_path(record.job_id)
-        temporary_path = path.with_suffix(".json.tmp")
-        temporary_path.write_text(json.dumps(asdict(record), indent=2) + "\n", encoding="utf-8")
-        os.replace(temporary_path, path)
+        """Write the record atomically and flushed to the card (a half-written or lost file would
+        lose track of a job). Every write has its own temporary file (see station/files.py)."""
+        write_file_atomically(self.record_path(record.job_id), json.dumps(asdict(record), indent=2) + "\n")
 
     def load(self, job_id: str) -> JobRecord | None:
         path = self.record_path(job_id)
@@ -90,9 +87,10 @@ class JobLedger:
         return records
 
     def delete(self, job_id: str) -> None:
-        """Forget a job: its record and its folder."""
+        """Forget a job: its record, its folder and its run lock file (station/resources.py JobLock)."""
         self.record_path(job_id).unlink(missing_ok=True)
         shutil.rmtree(self.job_dir(job_id), ignore_errors=True)
+        (self.jobs_dir.parent / "locks" / "jobs" / f"{job_id}.lock").unlink(missing_ok=True)
 
     def forget_old_records(self, older_than_days: int, now_unix: int) -> int:
         """Remove finished/failed records older than the given number of days."""

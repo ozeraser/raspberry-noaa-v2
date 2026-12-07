@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from station.files import write_file_atomically
 from station.log import StationLog
 from station.plugin import Plugin
 
@@ -109,5 +110,6 @@ def write_plugin_tle(plugin: Plugin, tle_groups_dir: Path, output_dir: Path,
 
     output_dir.mkdir(parents=True, exist_ok=True)
     text = "".join(f"{entry.name}\n{entry.line1}\n{entry.line2}\n" for entry in found)
-    output_path.write_text(text, encoding="latin-1")
+    # replaced in one step: a job reading the file at that moment never sees half of it
+    write_file_atomically(output_path, text, encoding="latin-1")
     return output_path
